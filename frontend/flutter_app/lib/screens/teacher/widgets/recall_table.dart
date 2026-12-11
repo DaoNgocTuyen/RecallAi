@@ -6,6 +6,30 @@ class RecallTable extends StatelessWidget {
   const RecallTable({super.key, required this.headers, required this.rows});
   final List<String> headers;
   final List<List<Widget>> rows;
+
+  TableColumnWidth _columnWidth(int i) {
+    final h = headers[i];
+    if (h.isEmpty) {
+      return i == 0 ? const FixedColumnWidth(56) : const IntrinsicColumnWidth();
+    }
+    if (h == 'Trạng thái' || h == 'Duyệt' || h == 'Xu hướng') {
+      return const IntrinsicColumnWidth();
+    }
+    if (h == 'Câu hỏi' ||
+        h == 'Lớp học' ||
+        h == 'Bài kiểm tra' ||
+        h == 'Học sinh / Sinh viên') {
+      return const FlexColumnWidth(2.2);
+    }
+    if (h == 'Môn / Lớp' || h == 'Hoạt động gần nhất') {
+      return const FlexColumnWidth(1.6);
+    }
+    if (h == 'Thành viên' || h == 'Bài nộp' || h == 'Độ khó') {
+      return const FlexColumnWidth(1.0);
+    }
+    return const FlexColumnWidth(1.2);
+  }
+
   @override
   Widget build(BuildContext context) => RecallCard(
     padding: 0,
@@ -17,17 +41,7 @@ class RecallTable extends StatelessWidget {
           child: Table(
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             columnWidths: {
-              for (var i = 0; i < headers.length; i++)
-                i: FlexColumnWidth(
-                  headers[i] == 'Câu hỏi' ||
-                          headers[i] == 'Lớp học' ||
-                          headers[i] == 'Bài kiểm tra' ||
-                          headers[i] == 'Học sinh / Sinh viên'
-                      ? 2.4
-                      : headers[i].isEmpty
-                      ? .7
-                      : 1.2,
-                ),
+              for (var i = 0; i < headers.length; i++) i: _columnWidth(i),
             },
             border: const TableBorder(
               horizontalInside: BorderSide(color: RecallColors.border),
@@ -44,6 +58,7 @@ class RecallTable extends StatelessWidget {
                       ),
                       child: Text(
                         h,
+                        softWrap: false,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -52,13 +67,23 @@ class RecallTable extends StatelessWidget {
               for (final row in rows)
                 TableRow(
                   children: [
-                    for (final cell in row)
+                    for (var i = 0; i < row.length; i++)
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: i == 0 && headers[i].isEmpty ? 8 : 16,
                           vertical: 16,
                         ),
-                        child: cell,
+                        child: i == headers.length - 1 && headers[i].isEmpty
+                            ? Align(
+                                alignment: Alignment.centerRight,
+                                child: row[i],
+                              )
+                            : row[i] is Pill
+                            ? Align(
+                                alignment: Alignment.centerLeft,
+                                child: row[i],
+                              )
+                            : row[i],
                       ),
                   ],
                 ),

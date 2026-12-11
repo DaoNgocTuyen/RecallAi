@@ -59,7 +59,7 @@ extension _TeacherClassroomsPageView on _TeacherScreenState {
               s.update();
               go(context, '/teacher/classroom');
             },
-            child: const Text('Mở →'),
+            child: const Text('Mở →', softWrap: false),
           ),
         ],
     ],

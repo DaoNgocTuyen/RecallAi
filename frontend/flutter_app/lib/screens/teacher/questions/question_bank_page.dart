@@ -81,7 +81,7 @@ extension _TeacherQuestionBankPageView on _TeacherScreenState {
                 s.editingQuestionId = q.id;
                 go(context, '/teacher/edit');
               },
-              child: const Text('Sửa'),
+              child: const Text('Sửa', softWrap: false),
             ),
           ],
       ],

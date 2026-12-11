@@ -141,35 +141,44 @@ extension _StudentStudyPlannerPageView on _StudentScreenState {
         Muted(
           '${s.tasks.where((t) => t.done).length} / ${s.tasks.length} nhiệm vụ hoàn thành',
         ),
-        for (final t in s.tasks.take(12))
-          RecallCard(
-            padding: 16,
-            child: VStack([
-              Text(
-                t.title,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+        AdaptiveGrid(
+          [
+            for (final t in s.tasks.take(12))
+              RecallCard(
+                color: RecallColors.background,
+                padding: 16,
+                minHeight: 0,
+                child: VStack([
+                  Text(
+                    t.title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Muted('${timeLabel(t.date)} · ${t.minutes} phút', small: true),
+                  Pill(t.done ? 'Đã hoàn thành' : 'Chưa bắt đầu'),
+                  ActionGroup([
+                    RecallButton(
+                      'Chi tiết / Dời lịch',
+                      outlined: true,
+                      onPressed: () => _taskEditor(s, t),
+                    ),
+                    RecallButton(
+                      t.done ? 'Đã hoàn thành ✓' : 'Đánh dấu hoàn thành',
+                      secondary: true,
+                      onPressed: t.done
+                          ? null
+                          : () {
+                              t.done = true;
+                              s.update();
+                            },
+                    ),
+                  ], spacing: 10),
+                ], gap: 12),
               ),
-              Muted('${timeLabel(t.date)} · ${t.minutes} phút'),
-              Pill(t.done ? 'Đã hoàn thành' : 'Chưa bắt đầu'),
-              ActionGroup([
-                RecallButton(
-                  'Chi tiết / Dời lịch',
-                  outlined: true,
-                  onPressed: () => _taskEditor(s, t),
-                ),
-                RecallButton(
-                  t.done ? 'Đã hoàn thành ✓' : 'Đánh dấu hoàn thành',
-                  secondary: true,
-                  onPressed: t.done
-                      ? null
-                      : () {
-                          t.done = true;
-                          s.update();
-                        },
-                ),
-              ]),
-            ]),
-          ),
+          ],
+          columns: 3,
+          minWidth: 280,
+          gap: 16,
+        ),
       ]),
     ),
   ], gap: 24);

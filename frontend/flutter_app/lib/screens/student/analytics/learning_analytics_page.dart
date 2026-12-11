@@ -93,36 +93,45 @@ extension _StudentLearningAnalyticsPageView on _StudentScreenState {
       child: VStack([
         const SectionTitle('Kiến thức cần củng cố', large: true),
         const Muted('Gợi ý từ kết quả trước đây'),
-        for (final (name, value, detail) in [
-          ('SQL JOIN', '45%', '11 / 20 chưa đúng'),
-          ('Entity Framework Core', '62%', '5 / 13 chưa đúng'),
-          ('REST API', '78%', '2 / 9 chưa đúng'),
-        ])
-          RecallCard(
-            color: RecallColors.background,
-            padding: 16,
-            child: VStack([
-              SectionTitle('$name · $value', large: true),
-              Muted(
-                '${name == 'SQL JOIN' ? 'Cơ sở dữ liệu.pdf' : 'Lập trình C#.pdf'} · $detail',
+        AdaptiveGrid(
+          [
+            for (final (name, value, detail) in [
+              ('SQL JOIN', '45%', '11 / 20 chưa đúng'),
+              ('Entity Framework Core', '62%', '5 / 13 chưa đúng'),
+              ('REST API', '78%', '2 / 9 chưa đúng'),
+            ])
+              RecallCard(
+                color: RecallColors.background,
+                padding: 16,
+                minHeight: 0,
+                child: VStack([
+                  SectionTitle('$name · $value'),
+                  Muted(
+                    '${name == 'SQL JOIN' ? 'Cơ sở dữ liệu.pdf' : 'Lập trình C#.pdf'} · $detail',
+                    small: true,
+                  ),
+                  ActionGroup([
+                    RecallButton(
+                      'Tạo bài luyện tập',
+                      secondary: true,
+                      onPressed: () {
+                        subject = name;
+                        go(context, '/student/generator');
+                      },
+                    ),
+                    RecallButton(
+                      'Ôn bằng Flashcard',
+                      outlined: true,
+                      onPressed: () => go(context, '/student/decks'),
+                    ),
+                  ], spacing: 10),
+                ], gap: 12),
               ),
-              ActionGroup([
-                RecallButton(
-                  'Tạo bài luyện tập',
-                  secondary: true,
-                  onPressed: () {
-                    subject = name;
-                    go(context, '/student/generator');
-                  },
-                ),
-                RecallButton(
-                  'Ôn bằng Flashcard',
-                  outlined: true,
-                  onPressed: () => go(context, '/student/decks'),
-                ),
-              ]),
-            ]),
-          ),
+          ],
+          columns: 3,
+          minWidth: 280,
+          gap: 16,
+        ),
       ]),
     ),
   ], gap: 24);

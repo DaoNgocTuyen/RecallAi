@@ -296,13 +296,15 @@ class SectionTitle extends StatelessWidget {
 
 /// De-emphasised body text.
 class Muted extends StatelessWidget {
-  const Muted(this.text, {super.key, this.small = false});
+  const Muted(this.text, {super.key, this.small = false, this.textAlign});
   final String text;
   final bool small;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) => Text(
     text,
+    textAlign: textAlign,
     style: small
         ? Theme.of(context).textTheme.bodySmall
         : Theme.of(context).textTheme.bodyMedium!.copyWith(

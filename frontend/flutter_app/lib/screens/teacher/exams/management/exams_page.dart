@@ -62,7 +62,7 @@ extension _TeacherExamsPageView on _TeacherScreenState {
               s.update();
               go(context, '/teacher/exam-success');
             },
-            child: const Text('Mở đề'),
+            child: const Text('Mở đề', softWrap: false),
           ),
         ],
       if (s.assignmentPublished)
@@ -75,7 +75,7 @@ extension _TeacherExamsPageView on _TeacherScreenState {
           const Pill('Đang mở'),
           TextButton(
             onPressed: () => go(context, '/teacher/grading'),
-            child: const Text('Bài nộp'),
+            child: const Text('Bài nộp', softWrap: false),
           ),
         ],
       for (final name in [
@@ -92,7 +92,7 @@ extension _TeacherExamsPageView on _TeacherScreenState {
           const Pill('Đã giao'),
           TextButton(
             onPressed: () => go(context, '/teacher/grading'),
-            child: const Text('⋯'),
+            child: const Text('⋯', softWrap: false),
           ),
         ],
     ],

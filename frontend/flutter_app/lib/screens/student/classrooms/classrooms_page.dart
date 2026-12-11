@@ -11,146 +11,178 @@ extension _StudentClassroomsPageView on _StudentScreenState {
         RecallButton('Tham gia lớp học', onPressed: () => _joinClass(s)),
         Text('${joined.length} lớp đang học'),
       ]),
-      AdaptiveColumns(
+      AdaptiveGrid(
         [
-          RecallCard(
-            padding: 16,
-            child: VStack([
-              for (final c in joined)
-                RecallCard(
-                  padding: 16,
-                  color: RecallColors.background,
-                  onTap: () {
-                    s.selectedClass = s.classes.indexOf(c);
-                    s.update();
-                  },
-                  child: VStack([
-                    const FigmaImage('imgBiuTngCap'),
-                    SectionTitle(c.name),
-                    Muted(c.teacher, small: true),
-                    const Muted('Xem thông tin lớp →', small: true),
-                  ]),
-                ),
-            ]),
-          ),
-          RecallCard(
-            child: VStack([
-              SectionTitle(current.name, large: true),
-              Muted(current.teacher),
-              ActionGroup([
-                Text(
-                  current.code,
-                  style: const TextStyle(color: RecallColors.green),
-                ),
-                Text('${current.members} sinh viên'),
-              ]),
-              ActionGroup([
-                for (final tab in ['Tổng quan', 'Bài kiểm tra', 'Kết quả'])
-                  RecallButton(
-                    tab,
-                    secondary: classTab == tab,
-                    outlined: classTab != tab,
-                    onPressed: () => _refresh(() => classTab = tab),
-                  ),
-              ]),
-              if (classTab == 'Tổng quan')
-                const RecallCard(
-                  color: RecallColors.mint,
-                  padding: 16,
-                  child: Text('Ôn lại SQL JOIN trước bài kiểm tra ngày 20/11.'),
-                ),
-              if (classTab != 'Kết quả')
-                RecallCard(
-                  padding: 16,
-                  child: VStack([
-                    const SectionTitle('Kiểm tra chương 2 – SQL'),
-                    const Muted(
-                      '20 câu hỏi · 30 phút · Hạn 20/11/2026 · 2 lượt nộp tối đa',
-                      small: true,
-                    ),
-                    Text(
-                      '${s.remainingAttempts} lượt',
-                      style: const TextStyle(color: RecallColors.green),
-                    ),
-                    RecallButton(
-                      'Đọc hướng dẫn và làm bài',
-                      onPressed: () => go(context, '/student/assigned-quiz'),
-                    ),
-                    RecallButton(
-                      'Xem kết quả đã nộp',
-                      outlined: true,
-                      onPressed: () => go(context, '/student/assigned-results'),
-                    ),
-                  ]),
-                ),
-              if (s.assignmentPublished && classTab != 'Kết quả')
-                RecallCard(
-                  color: RecallColors.mint,
-                  padding: 16,
-                  child: VStack([
-                    SectionTitle(s.assignmentName),
-                    Text(
-                      '${s.assignmentQuestions.length} câu · ${s.assignmentMinutes} phút · ${{true: 'Đã giao'}[true]}',
-                    ),
-                    RecallButton(
-                      'Mở bài được giao',
-                      secondary: true,
-                      onPressed: () => go(context, '/student/assigned-quiz'),
-                    ),
-                  ]),
-                ),
-              RecallCard(
-                child: VStack([
-                  const SectionTitle('Lịch sử bài nộp của bạn'),
-                  RecallButton(
-                    'Ôn SQL cơ bản · 9,0 / 10 · Đã công bố',
-                    secondary: true,
-                    onPressed: () => recallDialog(
-                      context,
-                      'Kết quả đã công bố',
-                      const VStack([
-                        SectionTitle('9,0 / 10', large: true),
-                        Text('18 / 20 câu đúng'),
-                        Text('Giáo viên đã cho phép xem đáp án và lời giải.'),
-                        Text('INNER JOIN: Các dòng khớp điều kiện nối.'),
-                      ]),
-                    ),
-                  ),
-                  RecallButton(
-                    'Bài tự luận chương 1 · Chờ chấm',
-                    outlined: true,
-                    onPressed: () => recallDialog(
-                      context,
-                      'Bài đang chờ chấm',
-                      const Text(
-                        'Giáo viên chưa xác nhận điểm và chưa công bố đáp án.',
-                      ),
-                    ),
-                  ),
-                ]),
-              ),
-              if (s.reviewAssigned)
-                RecallCard(
-                  color: RecallColors.mint,
-                  child: VStack([
-                    const SectionTitle('Ôn tập SQL JOIN · Hoạt động được giao'),
-                    const Text('Đề xuất đã được giáo viên duyệt.'),
-                    RecallButton(
-                      'Bắt đầu ôn tập',
-                      onPressed: () {
-                        _beginExam(s, weakOnly: true);
-                      },
-                    ),
-                  ]),
-                ),
-              const Muted(
-                'Bạn không thể thay đổi câu hỏi hay cấu hình của giáo viên. Đáp án chỉ hiện khi được công bố.',
-                small: true,
-              ),
-            ]),
-          ),
+          for (final c in joined)
+            RecallCard(
+              padding: 16,
+              minHeight: 0,
+              color: c == current ? RecallColors.mint : Colors.white,
+              onTap: () {
+                s.selectedClass = s.classes.indexOf(c);
+                s.update();
+              },
+              child: VStack([
+                const FigmaImage('imgBiuTngCap'),
+                SectionTitle(c.name),
+                Muted(c.teacher, small: true),
+                const Muted('Xem thông tin lớp →', small: true),
+              ], gap: 10),
+            ),
         ],
-        flex: const [3, 8],
+        columns: 3,
+        minWidth: 240,
+        gap: 16,
+      ),
+      RecallCard(
+        child: VStack(
+          [
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SectionTitle(current.name, large: true),
+                Pill(current.code),
+                Muted('${current.teacher} · ${current.members} sinh viên'),
+              ],
+            ),
+            ActionGroup([
+              for (final tab in ['Tổng quan', 'Bài kiểm tra', 'Kết quả'])
+                RecallButton(
+                  tab,
+                  secondary: classTab == tab,
+                  outlined: classTab != tab,
+                  onPressed: () => _refresh(() => classTab = tab),
+                ),
+            ]),
+            if (classTab == 'Tổng quan')
+              const RecallCard(
+                color: RecallColors.mint,
+                padding: 16,
+                minHeight: 0,
+                child: Text('Ôn lại SQL JOIN trước bài kiểm tra ngày 20/11.'),
+              ),
+            AdaptiveColumns(
+              [
+                if (classTab != 'Kết quả')
+                  VStack(
+                    [
+                      RecallCard(
+                        padding: 16,
+                        minHeight: 0,
+                        child: VStack([
+                          const SectionTitle('Kiểm tra chương 2 – SQL'),
+                          const Muted(
+                            '20 câu hỏi · 30 phút · Hạn 20/11/2026 · 2 lượt nộp tối đa',
+                            small: true,
+                          ),
+                          Text(
+                            '${s.remainingAttempts} lượt',
+                            style: const TextStyle(color: RecallColors.green),
+                          ),
+                          ActionGroup([
+                            RecallButton(
+                              'Đọc hướng dẫn và làm bài',
+                              onPressed: () =>
+                                  go(context, '/student/assigned-quiz'),
+                            ),
+                            RecallButton(
+                              'Xem kết quả đã nộp',
+                              outlined: true,
+                              onPressed: () =>
+                                  go(context, '/student/assigned-results'),
+                            ),
+                          ], spacing: 12),
+                        ]),
+                      ),
+                      if (s.assignmentPublished)
+                        RecallCard(
+                          color: RecallColors.mint,
+                          padding: 16,
+                          minHeight: 0,
+                          child: VStack([
+                            SectionTitle(s.assignmentName),
+                            Text(
+                              '${s.assignmentQuestions.length} câu · ${s.assignmentMinutes} phút · Đã giao',
+                            ),
+                            RecallButton(
+                              'Mở bài được giao',
+                              secondary: true,
+                              onPressed: () =>
+                                  go(context, '/student/assigned-quiz'),
+                            ),
+                          ]),
+                        ),
+                      if (s.reviewAssigned)
+                        RecallCard(
+                          color: RecallColors.mint,
+                          padding: 16,
+                          minHeight: 0,
+                          child: VStack([
+                            const SectionTitle(
+                              'Ôn tập SQL JOIN · Hoạt động được giao',
+                            ),
+                            const Text('Đề xuất đã được giáo viên duyệt.'),
+                            RecallButton(
+                              'Bắt đầu ôn tập',
+                              onPressed: () {
+                                _beginExam(s, weakOnly: true);
+                              },
+                            ),
+                          ]),
+                        ),
+                    ],
+                    gap: 16,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  ),
+                RecallCard(
+                  padding: 16,
+                  minHeight: 0,
+                  child: VStack([
+                    const SectionTitle('Lịch sử bài nộp của bạn'),
+                    ActionGroup([
+                      RecallButton(
+                        'Ôn SQL cơ bản · 9,0 / 10 · Đã công bố',
+                        secondary: true,
+                        onPressed: () => recallDialog(
+                          context,
+                          'Kết quả đã công bố',
+                          const VStack([
+                            SectionTitle('9,0 / 10', large: true),
+                            Text('18 / 20 câu đúng'),
+                            Text(
+                              'Giáo viên đã cho phép xem đáp án và lời giải.',
+                            ),
+                            Text('INNER JOIN: Các dòng khớp điều kiện nối.'),
+                          ]),
+                        ),
+                      ),
+                      RecallButton(
+                        'Bài tự luận chương 1 · Chờ chấm',
+                        outlined: true,
+                        onPressed: () => recallDialog(
+                          context,
+                          'Bài đang chờ chấm',
+                          const Text(
+                            'Giáo viên chưa xác nhận điểm và chưa công bố đáp án.',
+                          ),
+                        ),
+                      ),
+                    ], spacing: 12),
+                  ]),
+                ),
+              ],
+              breakpoint: 720,
+              stretchWhenStacked: true,
+            ),
+            const Muted(
+              'Bạn không thể thay đổi câu hỏi hay cấu hình của giáo viên. Đáp án chỉ hiện khi được công bố.',
+              small: true,
+            ),
+          ],
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
       ),
     ], gap: 24);
   }

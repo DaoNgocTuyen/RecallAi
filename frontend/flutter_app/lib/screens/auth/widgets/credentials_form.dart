@@ -31,6 +31,7 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               isRegister
                   ? 'Tạo giao diện tài khoản học tập của bạn.'
                   : 'Đăng nhập để tiếp tục hành trình\nhọc tập của bạn.',
+              textAlign: desktop ? TextAlign.center : TextAlign.start,
             ),
           ],
           gap: desktop ? 20 : 24,
@@ -123,9 +124,11 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               ),
             ],
           ),
-          TextButton(
-            onPressed: submitting ? null : () => go(context, '/student/dashboard'),
-            child: const Text('Xem giao diện mẫu'),
+          Center(
+            child: TextButton(
+              onPressed: submitting ? null : () => go(context, '/student/dashboard'),
+              child: const Text('Xem giao diện mẫu'),
+            ),
           ),
         ], gap: gap);
         if (!desktop) {
