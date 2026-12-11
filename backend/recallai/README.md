@@ -113,6 +113,16 @@ flutter run -d chrome --web-port 3000 --dart-define=RECALLAI_API_URL=http://127.
 
 Với Android Emulator, dùng `--dart-define=RECALLAI_API_URL=http://10.0.2.2:8000` ở bản debug. Bản phát hành dùng URL HTTPS. Ứng dụng lưu phiên đăng nhập trong bộ nhớ trong lúc chạy.
 
+## Đăng nhập bằng Google trên Android
+
+1. Trong Google Cloud, cấu hình màn hình đồng ý OAuth cho RecallAI. Nếu dự án đang ở chế độ **Testing**, thêm tài khoản Google dùng để test vào danh sách **Test users**. [Google Auth Platform](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification)
+2. Tạo một OAuth client loại **Android** với package `vn.recallai.recallai_frontend` và SHA-1 của chứng chỉ ký APK. Lấy SHA-1 bằng `.\gradlew.bat :app:signingReport` từ `frontend/flutter_app/android/`. Khi đổi keystore, đăng ký SHA-1 của bản mới.
+3. Tạo một OAuth client loại **Web application** trong cùng Google Cloud project. Thêm **Callback URL** mà Supabase hiển thị cho Google vào **Authorized redirect URIs**.
+4. Trong Supabase **Authentication → Sign In / Providers → Google**, bật Google và nhập **Client ID** cùng **Client Secret** của OAuth client loại Web. Giữ **Skip nonce check** ở trạng thái tắt. [Đăng nhập Google với Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+5. Đặt `RECALLAI_GOOGLE_WEB_CLIENT_ID` trong `.env` của backend bằng **Web Client ID**, rồi khởi động lại FastAPI. Mở bản Android mới và bấm **Tiếp tục với Google**. App lấy client ID công khai qua API. Client Secret nằm trong cấu hình Supabase.
+
+Credential Manager trả ID token cho Flutter. FastAPI gửi token và nonce sang Supabase để xác thực rồi tạo hồ sơ trong `recallai.users` theo cùng luồng đăng nhập email. Các bản Web và desktop hiện dùng xác thực email.
+
 ## Kiểm tra và đóng gói
 
 Chạy từ `backend/recallai/` sau khi cài nhóm `dev`.

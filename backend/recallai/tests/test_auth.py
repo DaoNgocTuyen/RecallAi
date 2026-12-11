@@ -53,6 +53,66 @@ def test_login_uses_verified_identity_and_creates_profile():
     assert commits == [True]
 
 
+def test_google_login_exchanges_token_and_uses_verified_profile():
+    client_id = "recallai-test.apps.googleusercontent.com"
+    user_id = "d7916f0d-ab9c-4b53-8b9f-6aea0f32fa94"
+    nonce = "a" * 64
+
+    def provider(request):
+        assert request.url.path == "/auth/v1/token"
+        assert request.url.params["grant_type"] == "id_token"
+        assert json.loads(request.content) == {
+            "provider": "google",
+            "id_token": "test-google-id-token",
+            "nonce": nonce,
+        }
+        return httpx.Response(200, json={
+            "access_token": "provider-token",
+            "user": {
+                "id": user_id,
+                "email": "student@example.com",
+                "user_metadata": {"full_name": "Google Student"},
+            },
+        })
+
+    statements = []
+    db = SimpleNamespace(
+        execute=statements.append,
+        get=lambda *_: SimpleNamespace(full_name="Google Student"),
+        commit=lambda: None,
+    )
+    app = create_app(Settings(google_web_client_id=client_id))
+    app.dependency_overrides[get_db_session] = lambda: db
+    with httpx.Client(
+        base_url="https://example.com/auth/v1/",
+        transport=httpx.MockTransport(provider),
+    ) as upstream, TestClient(app) as client:
+        app.dependency_overrides[get_auth] = lambda: SupabaseAuth(upstream)
+        config = client.get("/api/v1/auth/google/config")
+        login = client.post("/api/v1/auth/google", json={
+            "id_token": "test-google-id-token", "nonce": nonce,
+        })
+
+    assert config.status_code == 200
+    assert config.json() == {"web_client_id": client_id}
+    assert login.status_code == 200
+    assert login.headers["Cache-Control"] == "no-store"
+    assert login.json()["user_id"] == user_id
+    insert_values = statements[0].compile().params
+    assert str(insert_values["id"]) == user_id
+    assert insert_values["full_name"] == "Google Student"
+
+
+def test_google_config_requires_a_web_client_id():
+    app = create_app(Settings(google_web_client_id=None))
+    app.dependency_overrides[get_auth] = lambda: None
+    with TestClient(app) as client:
+        config = client.get("/api/v1/auth/google/config")
+
+    assert config.status_code == 503
+    assert config.json() == {"detail": "google_not_configured"}
+
+
 def test_pending_registration_does_not_create_profile():
     def provider(request):
         assert request.url.path == "/auth/v1/signup"

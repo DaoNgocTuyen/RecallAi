@@ -43,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 engine.dispose()
 
     app = FastAPI(title="RecallAI API", version="0.1.0", lifespan=lifespan)
+    app.state.google_web_client_id = settings.google_web_client_id
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):

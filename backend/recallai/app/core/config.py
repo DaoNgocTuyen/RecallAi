@@ -9,3 +9,6 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     supabase_url: HttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
+    google_web_client_id: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$"
+    )

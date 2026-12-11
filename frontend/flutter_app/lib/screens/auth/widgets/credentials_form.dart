@@ -103,10 +103,13 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               Expanded(child: Divider()),
             ],
           ),
-          const RecallButton(
-            'G    Tiếp tục với Google',
+          RecallButton(
+            'Tiếp tục với Google',
             outlined: true,
             fullWidth: true,
+            onPressed: submitting || !widget.authApi.supportsGoogleSignIn
+                ? null
+                : _submitGoogle,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -156,10 +159,16 @@ extension _AuthCredentialsFormView on _AuthScreenState {
         Navigator.of(context).pushReplacementNamed('/login');
         return;
       }
-      final store = DemoScope.of(context);
-      store.authSession = session;
-      store.name = session.fullName;
-      Navigator.of(context).pushNamedAndRemoveUntil('/role', (_) => false);
+      _finishSignIn(session);
     };
   });
+
+  Future<void> _submitGoogle() => submitAuth(() async {
+    final session = await widget.authApi.loginWithGoogle();
+    if (session == null) return null;
+    return () {
+      password = '';
+      _finishSignIn(session);
+    };
+  }, validateForm: false);
 }

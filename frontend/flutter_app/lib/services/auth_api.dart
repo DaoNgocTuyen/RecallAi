@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 class AuthSession {
@@ -34,6 +36,10 @@ class AuthFailure implements Exception {
     'auth_rate_limited' => 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.',
     'invalid_auth_input' => 'Vui lòng kiểm tra lại thông tin đã nhập.',
     'api_not_configured' => 'Chưa cấu hình địa chỉ API xác thực.',
+    'google_not_configured' => 'Đăng nhập Google chưa được cấu hình.',
+    'google_not_available' => 'Đăng nhập Google cần thiết bị có Google Play services.',
+    'google_no_account' => 'Hãy thêm tài khoản Google vào thiết bị rồi thử lại.',
+    'google_sign_in_failed' => 'Không thể đăng nhập bằng Google. Vui lòng thử lại.',
     'auth_unavailable' => 'Chưa kết nối được dịch vụ xác thực. Vui lòng thử lại sau.',
     _ => 'Yêu cầu xác thực chưa hoàn tất. Vui lòng thử lại.',
   };
@@ -45,16 +51,54 @@ class AuthApi {
     this.client,
   });
 
+  static const _googleChannel = MethodChannel('vn.recallai/google_sign_in');
+
   final String baseUrl;
   final http.Client? client;
 
+  bool get supportsGoogleSignIn =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<AuthSession?> loginWithGoogle() async {
+    if (!supportsGoogleSignIn) {
+      throw const AuthFailure('google_not_available');
+    }
+    final config = await _request('google/config');
+    final clientId = config['web_client_id'];
+    if (clientId is! String || clientId.isEmpty) {
+      throw const AuthFailure('google_not_configured');
+    }
+
+    final Map<String, String>? credential;
+    try {
+      credential = await _googleChannel.invokeMapMethod<String, String>(
+        'getCredential',
+        {'webClientId': clientId},
+      );
+    } on PlatformException catch (error) {
+      throw AuthFailure(error.code);
+    } on MissingPluginException {
+      throw const AuthFailure('google_not_available');
+    }
+    if (credential == null) return null;
+
+    final idToken = credential['idToken'];
+    final nonce = credential['nonce'];
+    if (idToken == null || nonce == null) {
+      throw const AuthFailure('google_sign_in_failed');
+    }
+
+    final session = await _request('google', {'id_token': idToken, 'nonce': nonce});
+    return AuthSession.fromJson(session);
+  }
+
   Future<AuthSession> login(String email, String password) async {
-    final result = await _post('login', {'email': email, 'password': password});
+    final result = await _request('login', {'email': email, 'password': password});
     return AuthSession.fromJson(result);
   }
 
   Future<AuthSession?> register(String name, String email, String password) async {
-    final result = await _post('register', {
+    final result = await _request('register', {
       'full_name': name,
       'email': email,
       'password': password,
@@ -64,11 +108,11 @@ class AuthApi {
   }
 
   Future<void> requestRecovery(String email) async {
-    await _post('forgot-password', {'email': email});
+    await _request('forgot-password', {'email': email});
   }
 
   Future<String> verifyRecovery(String email, String code) async {
-    final result = await _post('verify-recovery', {'email': email, 'code': code});
+    final result = await _request('verify-recovery', {'email': email, 'code': code});
     final token = result['recovery_token'];
     if (token is! String || token.isEmpty) {
       throw const AuthFailure('auth_unavailable');
@@ -77,26 +121,31 @@ class AuthApi {
   }
 
   Future<void> resetPassword(String recoveryToken, String password) async {
-    await _post('reset-password', {
+    await _request('reset-password', {
       'recovery_token': recoveryToken,
       'password': password,
     });
   }
 
-  Future<Map<String, dynamic>> _post(String path, Map<String, String> body) async {
+  Future<Map<String, dynamic>> _request(
+    String path, [
+    Map<String, String>? body,
+  ]) async {
     if (baseUrl.isEmpty) throw const AuthFailure('api_not_configured');
     final uri = Uri.tryParse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/v1/auth/$path');
     if (uri == null || !uri.hasAuthority || !['http', 'https'].contains(uri.scheme)) {
       throw const AuthFailure('api_not_configured');
     }
 
-    final send = client?.post ?? http.post;
     try {
-      final response = await send(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      ).timeout(const Duration(seconds: 15));
+      final request = body == null
+          ? (client?.get ?? http.get)(uri)
+          : (client?.post ?? http.post)(
+              uri,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(body),
+            );
+      final response = await request.timeout(const Duration(seconds: 15));
       final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
       final data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
       if (response.statusCode >= 400) {

@@ -14,6 +14,11 @@ class LoginRequest(EmailRequest):
     password: SecretStr = Field(min_length=1, max_length=128)
 
 
+class GoogleLoginRequest(BaseModel):
+    id_token: SecretStr = Field(min_length=1, max_length=8192)
+    nonce: SecretStr = Field(min_length=64, max_length=64)
+
+
 class RegisterRequest(EmailRequest):
     full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     password: NewPassword

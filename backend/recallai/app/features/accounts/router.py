@@ -7,6 +7,7 @@ from app.database.session import get_db_session
 from app.features.accounts.schemas import (
     AuthSession,
     EmailRequest,
+    GoogleLoginRequest,
     LoginRequest,
     RecoveryCodeRequest,
     RegisterRequest,
@@ -28,6 +29,16 @@ def get_auth(request: Request) -> SupabaseAuth:
 
 Auth = Annotated[SupabaseAuth, Depends(get_auth)]
 Database = Annotated[Session, Depends(get_db_session)]
+
+
+def google_client_id(request: Request, auth: Auth) -> str:
+    client_id = request.app.state.google_web_client_id
+    if not client_id:
+        raise HTTPException(status_code=503, detail="google_not_configured")
+    return client_id
+
+
+GoogleClientId = Annotated[str, Depends(google_client_id)]
 
 
 def auth_error(error: AuthProviderError, fallback: str) -> HTTPException:
@@ -53,6 +64,37 @@ def login(body: LoginRequest, auth: Auth, db: Database, response: Response) -> A
         if error.code == "email_not_confirmed":
             raise HTTPException(status_code=403, detail="email_not_confirmed") from None
         raise auth_error(error, "invalid_credentials") from None
+    response.headers["Cache-Control"] = "no-store"
+    return create_session(payload, db)
+
+
+@router.get("/google/config")
+def google_config(client_id: GoogleClientId) -> dict[str, str]:
+    return {"web_client_id": client_id}
+
+
+@router.post("/google", dependencies=[Depends(google_client_id)])
+def google_login(
+    body: GoogleLoginRequest,
+    auth: Auth,
+    db: Database,
+    response: Response,
+) -> AuthSession:
+    try:
+        # Supabase verifies the Google token and nonce before we write a profile.
+        payload = auth.request(
+            "POST",
+            "token?grant_type=id_token",
+            data={
+                "provider": "google",
+                "id_token": body.id_token.get_secret_value(),
+                "nonce": body.nonce.get_secret_value(),
+            },
+        )
+    except AuthProviderError as error:
+        if error.code in {"provider_disabled", "provider_not_enabled", "oauth_provider_not_supported"}:
+            raise HTTPException(status_code=503, detail="google_not_configured") from None
+        raise auth_error(error, "google_sign_in_failed") from None
     response.headers["Cache-Control"] = "no-store"
     return create_session(payload, db)
 

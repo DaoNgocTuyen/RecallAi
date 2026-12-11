@@ -92,15 +92,25 @@ class _AuthScreenState extends State<AuthScreen> {
   String? validateEmail(String? value) =>
       value == null || !value.trim().contains('@') ? 'Nhập email hợp lệ.' : null;
 
-  Future<void> submitAuth(Future<VoidCallback> Function() request) async {
-    if (submitting || !formKey.currentState!.validate()) return;
+  void _finishSignIn(AuthSession session) {
+    final store = DemoScope.of(context);
+    store.authSession = session;
+    store.name = session.fullName;
+    Navigator.of(context).pushNamedAndRemoveUntil('/role', (_) => false);
+  }
+
+  Future<void> submitAuth(
+    Future<VoidCallback?> Function() request, {
+    bool validateForm = true,
+  }) async {
+    if (submitting || (validateForm && !formKey.currentState!.validate())) return;
     setState(() {
       submitting = true;
       authError = null;
     });
     try {
       final onSuccess = await request();
-      if (mounted) onSuccess();
+      if (mounted) onSuccess?.call();
     } on AuthFailure catch (error) {
       if (mounted) setState(() => authError = error.message);
     } finally {
