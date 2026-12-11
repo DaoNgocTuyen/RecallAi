@@ -129,45 +129,60 @@ extension _StudentFlashcardReviewPageView on _StudentScreenState {
                 minWidth: 130,
                 gap: 16,
               ),
-            ActionGroup([
-              RecallButton(
-                '← Thẻ trước',
-                outlined: true,
-                onPressed: s.flashcards.length < 2
-                    ? null
-                    : () {
-                        s.cardIndex =
-                            (s.cardIndex - 1 + s.flashcards.length) %
-                            s.flashcards.length;
-                        s.update();
-                        _refresh(() => flipped = false);
-                      },
+            Center(
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  RecallButton(
+                    '← Thẻ trước',
+                    outlined: true,
+                    onPressed: s.flashcards.length < 2
+                        ? null
+                        : () {
+                            s.cardIndex =
+                                (s.cardIndex - 1 + s.flashcards.length) %
+                                s.flashcards.length;
+                            s.update();
+                            _refresh(() => flipped = false);
+                          },
+                  ),
+                  RecallButton(
+                    'Thẻ tiếp →',
+                    outlined: true,
+                    onPressed: s.flashcards.length < 2
+                        ? null
+                        : () {
+                            s.cardIndex =
+                                (s.cardIndex + 1) % s.flashcards.length;
+                            s.update();
+                            _refresh(() => flipped = false);
+                          },
+                  ),
+                  RecallButton(
+                    'Về bộ thẻ',
+                    quiet: true,
+                    onPressed: () => go(context, '/student/decks'),
+                  ),
+                ],
               ),
-              RecallButton(
-                'Thẻ tiếp →',
-                outlined: true,
-                onPressed: s.flashcards.length < 2
-                    ? null
-                    : () {
-                        s.cardIndex = (s.cardIndex + 1) % s.flashcards.length;
-                        s.update();
-                        _refresh(() => flipped = false);
-                      },
+            ),
+            Center(
+              child: Muted(
+                '${q.id} · ${q.topic} · ${q.page == null ? 'Chưa rõ trang' : 'Trang ${q.page}'} (mẫu)',
+                small: true,
+                textAlign: TextAlign.center,
               ),
-              RecallButton(
-                'Về bộ thẻ',
-                quiet: true,
-                onPressed: () => go(context, '/student/decks'),
-              ),
-            ]),
-            Muted(
-              '${q.id} · ${q.topic} · ${q.page == null ? 'Chưa rõ trang' : 'Trang ${q.page}'} (mẫu)',
-              small: true,
             ),
             if (c?.rating != null)
-              Text(
-                'Ôn tiếp: ${timeLabel(c!.due)} · ${c.rating}',
-                style: const TextStyle(color: RecallColors.green),
+              Center(
+                child: Text(
+                  'Ôn tiếp: ${timeLabel(c!.due)} · ${c.rating}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: RecallColors.green),
+                ),
               ),
           ], gap: 24),
         ),
