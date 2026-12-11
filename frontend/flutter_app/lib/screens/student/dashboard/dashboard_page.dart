@@ -8,41 +8,9 @@ extension _StudentDashboardPageView on _StudentScreenState {
     // ── Hero banner ───────────────────────────────────────────────────────
     _heroBanner(),
 
-    // ── KPI metrics (2×2 on phone, 4×1 on wide) ──────────────────────────
-    AdaptiveGrid(
-      [
-        Metric('${12 + (s.flashcards.isNotEmpty ? 1 : 0)}', 'Bộ flashcard'),
-        Metric('${s.accuracy}%', 'Độ chính xác'),
-        Metric('${s.dueCount}', 'Thẻ cần ôn'),
-        const Metric('7 ngày', 'Học liên tiếp'),
-      ],
-      columns: 4,
-      minWidth: 140,
-    ),
+    _dashboardMetrics(s),
 
-    // ── Quick actions ─────────────────────────────────────────────────────
-    ActionGroup([
-      RecallButton(
-        'Tải tài liệu',
-        outlined: true,
-        onPressed: () => go(context, '/student/upload'),
-      ),
-      RecallButton(
-        'Tạo bài luyện tập',
-        outlined: true,
-        onPressed: () => go(context, '/student/generator'),
-      ),
-      RecallButton(
-        'Học Flashcard',
-        outlined: true,
-        onPressed: () => go(context, '/student/decks'),
-      ),
-      RecallButton(
-        'Xem lịch ôn tập',
-        outlined: true,
-        onPressed: () => go(context, '/student/review'),
-      ),
-    ]),
+    _dashboardActions(),
 
     // ── Row 1: Activity chart + Upcoming plan ─────────────────────────────
     // breakpoint=700: chart needs enough horizontal space; stacks on phone
@@ -76,6 +44,7 @@ extension _StudentDashboardPageView on _StudentScreenState {
       ],
       flex: const [3, 2],
       breakpoint: 700,
+      stretchWhenStacked: true,
     ),
 
     // ── Row 2: Continue learning + Due review ─────────────────────────────
@@ -112,7 +81,7 @@ extension _StudentDashboardPageView on _StudentScreenState {
           ),
         ]),
       ),
-    ]),
+    ], stretchWhenStacked: true),
 
     // ── Row 3: Exam card + AI suggestion ──────────────────────────────────
     AdaptiveColumns([
@@ -140,8 +109,83 @@ extension _StudentDashboardPageView on _StudentScreenState {
           ),
         ]),
       ),
-    ]),
+    ], stretchWhenStacked: true),
   ], gap: 24);
+
+  Widget _dashboardMetrics(DemoStore s) {
+    const padding = 16.0;
+    return _dashboardRows(
+      gap: 16,
+      children: [
+        Metric(
+          '${12 + (s.flashcards.isNotEmpty ? 1 : 0)}',
+          'Bộ flashcard',
+          padding: padding,
+        ),
+        Metric('${s.accuracy}%', 'Độ chính xác', padding: padding),
+        Metric('${s.dueCount}', 'Thẻ cần ôn', padding: padding),
+        const Metric('7', 'Ngày học liên tiếp', padding: padding),
+      ],
+    );
+  }
+
+  Widget _dashboardActions() => _dashboardRows(
+    gap: 16,
+    children: [
+      RecallButton(
+        'Tải tài liệu',
+        outlined: true,
+        onPressed: () => go(context, '/student/upload'),
+      ),
+      RecallButton(
+        'Tạo bài luyện tập',
+        outlined: true,
+        onPressed: () => go(context, '/student/generator'),
+      ),
+      RecallButton(
+        'Học Flashcard',
+        outlined: true,
+        onPressed: () => go(context, '/student/decks'),
+      ),
+      RecallButton(
+        'Xem lịch ôn tập',
+        outlined: true,
+        onPressed: () => go(context, '/student/review'),
+      ),
+    ].map((button) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: button,
+      );
+    }).toList(),
+  );
+
+  Widget _dashboardRows({
+    required double gap,
+    required List<Widget> children,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final minCellWidth = 32 + scaler.scale(108);
+      final width = constraints.maxWidth;
+      final columns = width >= 4 * minCellWidth + 3 * gap
+          ? 4
+          : width >= 2 * minCellWidth + gap
+          ? 2
+          : 1;
+
+      return VStack(
+        [
+          for (var i = 0; i < children.length; i += columns)
+            EqualHeightRow(
+              gap: gap,
+              children: children.sublist(i, i + columns),
+            ),
+        ],
+        gap: gap,
+      );
+    },
+  );
 
   Widget _heroBanner() => Container(
     decoration: BoxDecoration(

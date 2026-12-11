@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recallai_frontend/design/recall_theme.dart';
 import 'package:recallai_frontend/models/demo_store.dart';
 import 'package:recallai_frontend/recall_app.dart';
+import 'package:recallai_frontend/widgets/cards.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,6 +67,92 @@ void main() {
         },
       );
     }
+  }
+  testWidgets('mobile toolbar clears status bar and shows one title', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 850);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 32);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+
+    await tester.pumpWidget(
+      const RecallApp(initialRoute: '/student/dashboard'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tổng quan học tập'), findsOneWidget);
+    for (final tooltip in ['Menu', 'Thông báo', 'Tài khoản']) {
+      expect(
+        tester.getTopLeft(find.byTooltip(tooltip)).dy,
+        greaterThanOrEqualTo(32),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (width, textScale, columns) in [
+    (1440.0, 1.0, 4),
+    (390.0, 1.0, 2),
+    (390.0, 1.5, 1),
+  ]) {
+    testWidgets('dashboard metrics and actions align in $columns columns', (tester) async {
+      tester.view.physicalSize = Size(width, 1000);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        const RecallApp(initialRoute: '/student/dashboard'),
+      );
+      await tester.pumpAndSettle();
+
+      final metrics = find.byType(Metric);
+      expect(metrics, findsNWidgets(4));
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('Ngày học liên tiếp'), findsOneWidget);
+      final cards = List.generate(4, (i) => tester.getRect(metrics.at(i)));
+      for (var i = 0; i < cards.length; i++) {
+        final firstInRow = cards[i - i % columns];
+        expect(cards[i].top, firstInRow.top);
+        expect(cards[i].size, firstInRow.size);
+        if (i >= columns) {
+          expect(cards[i].left, cards[i - columns].left);
+          expect(cards[i].top - cards[i - columns].bottom, 16);
+        }
+      }
+      final actions = [
+        for (final label in [
+          'Tải tài liệu',
+          'Tạo bài luyện tập',
+          'Học Flashcard',
+          'Xem lịch ôn tập',
+        ])
+          tester.getRect(find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((widget) =>
+                widget is ConstrainedBox &&
+                widget.constraints.minHeight == 48),
+          )),
+      ];
+      for (var i = 0; i < actions.length; i++) {
+        final firstInRow = actions[i - i % columns];
+        expect(actions[i].top, firstInRow.top);
+        expect(actions[i].size, firstInRow.size);
+        expect(actions[i].height, greaterThanOrEqualTo(48));
+        if (i % columns != 0) {
+          expect(actions[i].left - actions[i - 1].right, 16);
+        }
+        if (i >= columns) {
+          expect(actions[i].left, actions[i - columns].left);
+          expect(actions[i].top - actions[i - columns].bottom, 16);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
   }
   test('mock sample statistics and review dates remain consistent', () {
     final store = DemoStore();

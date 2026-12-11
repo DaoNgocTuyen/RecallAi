@@ -68,13 +68,21 @@ class RecallCard extends StatelessWidget {
 
 /// Single KPI metric card with a large value and a subtitle label.
 class Metric extends StatelessWidget {
-  const Metric(this.value, this.label, {super.key, this.detail});
+  const Metric(
+    this.value,
+    this.label, {
+    super.key,
+    this.detail,
+    this.padding = 24,
+  });
   final String value, label;
   final String? detail;
+  final double padding;
 
   @override
   Widget build(BuildContext context) => RecallCard(
     minHeight: 110,
+    padding: padding,
     child: VStack([
       Text(
         value,

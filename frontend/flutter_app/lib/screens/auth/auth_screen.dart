@@ -29,7 +29,7 @@ class _AuthScreenState extends State<AuthScreen> {
         isRole = widget.path == '/role',
         isRegister = widget.path == '/register';
     final width = MediaQuery.sizeOf(context).width;
-    final responsiveAuth = isRole || widget.path == '/login';
+    final responsiveAuth = isRole || isRegister || widget.path == '/login';
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -43,31 +43,33 @@ class _AuthScreenState extends State<AuthScreen> {
             ],
           ),
         ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: responsiveAuth
-                  ? (isRole ? 920 : 1120)
-                  : (width < 600 ? double.infinity : 460),
-            ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: responsiveAuth ? (width * .035).clamp(24, 48) : 24,
-                vertical: responsiveAuth ? 24 : 32,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: responsiveAuth
+                    ? (isRole ? 920 : 1120)
+                    : (width < 600 ? double.infinity : 460),
               ),
-              child: Form(
-                key: formKey,
-                child: VStack([
-                  if (isSplash) ...[
-                    _splashPage(context),
-                  ] else if (isOnboard) ...[
-                    _onboardingPage(context),
-                  ] else if (isRole) ...[
-                    _roleLayout(context),
-                  ] else ...[
-                    isRegister ? _registerPage(context) : _loginPage(context),
-                  ],
-                ], gap: 24),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: responsiveAuth ? (width * .035).clamp(24, 48) : 24,
+                  vertical: responsiveAuth ? 24 : 32,
+                ),
+                child: Form(
+                  key: formKey,
+                  child: VStack([
+                    if (isSplash) ...[
+                      _splashPage(context),
+                    ] else if (isOnboard) ...[
+                      _onboardingPage(context),
+                    ] else if (isRole) ...[
+                      _roleLayout(context),
+                    ] else ...[
+                      isRegister ? _registerPage(context) : _loginPage(context),
+                    ],
+                  ], gap: 24),
+                ),
               ),
             ),
           ),

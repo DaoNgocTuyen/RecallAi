@@ -252,7 +252,6 @@ class AppShell extends StatelessWidget {
               children: [
                 // ── Top bar ──
                 Container(
-                  height: desktop ? 80 : 64,
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     border: Border(
@@ -262,138 +261,144 @@ class AppShell extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                     horizontal: desktop ? 24 : 12,
                   ),
-                  child: Row(
-                    children: [
-                      Builder(
-                        builder: (ctx) => IconButton(
-                          tooltip: 'Menu',
-                          onPressed: () {
-                            if (desktop) {
-                              store.sidebarCollapsed =
-                                  !store.sidebarCollapsed;
-                              store.update();
-                            } else {
-                              Scaffold.of(ctx).openDrawer();
-                            }
-                          },
-                          icon: const Icon(Icons.menu, size: 20),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          desktop
-                              ? '${teacher ? 'Không gian giáo viên' : 'Sinh viên'} / $title'
-                              : title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: desktop ? 14 : 16,
-                            color: desktop
-                                ? RecallColors.muted
-                                : RecallColors.ink,
-                            fontWeight: desktop
-                                ? FontWeight.w400
-                                : FontWeight.w600,
+                  child: SafeArea(
+                    bottom: false,
+                    child: SizedBox(
+                      height: desktop ? 80 : 64,
+                      child: Row(
+                        children: [
+                          Builder(
+                            builder: (ctx) => IconButton(
+                              tooltip: 'Menu',
+                              onPressed: () {
+                                if (desktop) {
+                                  store.sidebarCollapsed =
+                                      !store.sidebarCollapsed;
+                                  store.update();
+                                } else {
+                                  Scaffold.of(ctx).openDrawer();
+                                }
+                              },
+                              icon: const Icon(Icons.menu, size: 20),
+                            ),
                           ),
-                        ),
-                      ),
-                      if (desktop)
-                        SizedBox(
-                          width: 340,
-                          child: InkWell(
-                            onTap: () => _search(context),
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: RecallColors.background,
-                                border: Border.all(
-                                  color: RecallColors.border,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              desktop
+                                  ? '${teacher ? 'Không gian giáo viên' : 'Sinh viên'} / $title'
+                                  : title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: desktop ? 14 : 16,
+                                color: desktop
+                                    ? RecallColors.muted
+                                    : RecallColors.ink,
+                                fontWeight: desktop
+                                    ? FontWeight.w400
+                                    : FontWeight.w600,
                               ),
-                              child: const Row(
-                                children: [
-                                  FigmaImage('imgBiuTngSearch'),
-                                  SizedBox(width: 12),
-                                  Flexible(
-                                    child: Muted(
-                                      'Tìm tài liệu, thẻ ghi nhớ…',
-                                      small: true,
+                            ),
+                          ),
+                          if (desktop)
+                            SizedBox(
+                              width: 340,
+                              child: InkWell(
+                                onTap: () => _search(context),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: RecallColors.background,
+                                    border: Border.all(
+                                      color: RecallColors.border,
                                     ),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                ],
+                                  child: const Row(
+                                    children: [
+                                      FigmaImage('imgBiuTngSearch'),
+                                      SizedBox(width: 12),
+                                      Flexible(
+                                        child: Muted(
+                                          'Tìm tài liệu, thẻ ghi nhớ…',
+                                          small: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      const SizedBox(width: 16),
-                      IconButton(
-                        tooltip: 'Thông báo',
-                        onPressed: () => recallDialog(
-                          context,
-                          'Thông báo',
-                          const VStack([
-                            Pill('24 thẻ cần ôn hôm nay'),
-                            Text(
-                              'Giáo viên nhắc ôn SQL JOIN trước bài kiểm tra.',
+                          const SizedBox(width: 16),
+                          IconButton(
+                            tooltip: 'Thông báo',
+                            onPressed: () => recallDialog(
+                              context,
+                              'Thông báo',
+                              const VStack([
+                                Pill('24 thẻ cần ôn hôm nay'),
+                                Text(
+                                  'Giáo viên nhắc ôn SQL JOIN trước bài kiểm tra.',
+                                ),
+                              ]),
                             ),
-                          ]),
-                        ),
-                        icon: FigmaImage(
-                          'imgBiuTngBell',
-                          screen: teacher ? teacherScreen : 'S01',
-                          width: teacher ? 24 : 20,
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Tài khoản',
-                        onSelected: (v) {
-                          if (v == 'teacher' || v == 'student') {
-                            store.setRole(v == 'teacher');
-                            go(context, '/$v/dashboard');
-                          } else {
-                            go(context, v);
-                          }
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: '/settings',
-                            child: Text('Cài đặt tài khoản'),
+                            icon: FigmaImage(
+                              'imgBiuTngBell',
+                              screen: teacher ? teacherScreen : 'S01',
+                              width: teacher ? 24 : 20,
+                            ),
                           ),
-                          PopupMenuItem(
-                            value: 'student',
-                            child: Text('Giao diện sinh viên'),
-                          ),
-                          PopupMenuItem(
-                            value: 'teacher',
-                            child: Text('Giao diện giáo viên'),
-                          ),
-                          PopupMenuItem(
-                            value: '/login',
-                            child: Text('Đăng xuất'),
+                          PopupMenuButton<String>(
+                            tooltip: 'Tài khoản',
+                            onSelected: (v) {
+                              if (v == 'teacher' || v == 'student') {
+                                store.setRole(v == 'teacher');
+                                go(context, '/$v/dashboard');
+                              } else {
+                                go(context, v);
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: '/settings',
+                                child: Text('Cài đặt tài khoản'),
+                              ),
+                              PopupMenuItem(
+                                value: 'student',
+                                child: Text('Giao diện sinh viên'),
+                              ),
+                              PopupMenuItem(
+                                value: 'teacher',
+                                child: Text('Giao diện giáo viên'),
+                              ),
+                              PopupMenuItem(
+                                value: '/login',
+                                child: Text('Đăng xuất'),
+                              ),
+                            ],
+                            child: CircleAvatar(
+                              radius: 20,
+                              backgroundColor: RecallColors.mint,
+                              child: Text(
+                                teacher ? 'NA' : 'MA',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: RecallColors.ink,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: RecallColors.mint,
-                          child: Text(
-                            teacher ? 'NA' : 'MA',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: RecallColors.ink,
-                            ),
-                          ),
-                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 // ── Page content ──
                 Expanded(
                   child: SingleChildScrollView(
                     key: PageStorageKey(title),
-                    padding: EdgeInsets.all(desktop ? 32 : 24),
+                    padding: EdgeInsets.all(desktop ? 32 : 16),
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(
@@ -401,16 +406,11 @@ class AppShell extends StatelessWidget {
                         child: SizedBox(
                           width: double.infinity,
                           child: VStack([
-                            Text(
-                              title,
-                              style: desktop
-                                  ? Theme.of(
-                                      context,
-                                    ).textTheme.headlineLarge
-                                  : Theme.of(
-                                      context,
-                                    ).textTheme.headlineMedium,
-                            ),
+                            if (desktop)
+                              Text(
+                                title,
+                                style: Theme.of(context).textTheme.headlineLarge,
+                              ),
                             if (subtitle != null) Muted(subtitle!),
                             child,
                           ], gap: 24),

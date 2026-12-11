@@ -210,23 +210,31 @@ class _EqualHeightRowRender extends RenderBox
 ///
 /// On desktop (width ≥ [breakpoint]) uses [EqualHeightRow] so all cards in
 /// the same row share the same height — without using [IntrinsicHeight].
-/// On mobile collapses to [VStack].
+/// On mobile collapses to [VStack], optionally stretching each child.
 class AdaptiveColumns extends StatelessWidget {
   const AdaptiveColumns(
     this.children, {
     super.key,
     this.flex = const [],
     this.breakpoint = 460,
+    this.stretchWhenStacked = false,
   });
   final List<Widget> children;
   final List<int> flex;
   final double breakpoint;
+  final bool stretchWhenStacked;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       if (!c.maxWidth.isFinite || c.maxWidth < breakpoint) {
-        return VStack(children, gap: 24);
+        return VStack(
+          children,
+          gap: 24,
+          crossAxisAlignment: stretchWhenStacked && c.hasBoundedWidth
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.start,
+        );
       }
       return EqualHeightRow(gap: 24, flex: flex, children: children);
     },
