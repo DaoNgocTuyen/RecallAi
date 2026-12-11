@@ -3,6 +3,11 @@ part of '../student_screen.dart';
 // UI and actions for this feature; navigation state is owned by the screen.
 extension _StudentLearningStudioPageView on _StudentScreenState {
   Widget _studio(DemoStore s) => VStack([
+    RecallButton(
+      'Nhập đề từ PDF / ảnh',
+      leading: const Icon(Icons.document_scanner_outlined, size: 20),
+      onPressed: () => go(context, '/exam-import'),
+    ),
     const Muted('Biến tài liệu thành bài luyện tập và thẻ ghi nhớ.'),
     const ActionGroup([
       Pill('1. Chọn tài liệu'),

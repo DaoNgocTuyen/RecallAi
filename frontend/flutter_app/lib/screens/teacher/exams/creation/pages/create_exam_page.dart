@@ -12,6 +12,11 @@ extension _ExamCreationCreateExamPageView on _ExamCreationScreenState {
   }
 
   Widget _creationHub(DemoStore store) => VStack([
+    RecallButton(
+      'Nhập đề từ PDF / ảnh',
+      leading: const Icon(Icons.document_scanner_outlined, size: 20),
+      onPressed: () => go(context, '/exam-import'),
+    ),
     const Muted(
       'Chọn tài liệu hoặc một cách tạo đề để bắt đầu bài kiểm tra của bạn.',
     ),

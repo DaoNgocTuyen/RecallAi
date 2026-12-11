@@ -9,3 +9,9 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     supabase_url: HttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
+    datalab_api_key: SecretStr | None = None
+    datalab_mode: str = "accurate"
+    datalab_max_pages: int = Field(default=6, ge=1, le=50)
+    datalab_timeout_seconds: int = Field(default=240, ge=10, le=600)
+    geometry_api_key: SecretStr | None = None
+    geometry_model: str = "qwen/qwen3.8-27b"

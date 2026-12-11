@@ -8,6 +8,7 @@ import 'screens/teacher/teacher_screen.dart';
 import 'screens/teacher/exams/creation/exam_creation_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'services/auth_api.dart';
+import 'features/exam_import/exam_import_screen.dart';
 
 class RecallApp extends StatefulWidget {
   const RecallApp({
@@ -47,7 +48,9 @@ class _RecallAppState extends State<RecallApp> {
       onGenerateRoute: (settings) {
         final path = settings.name ?? '/login';
         final Widget screen;
-        if (path == '/settings') {
+        if (path == '/exam-import') {
+          screen = const ExamImportScreen();
+        } else if (path == '/settings') {
           screen = const SettingsScreen();
         } else if (path.startsWith('/student/')) {
           screen = StudentScreen(path: path);
