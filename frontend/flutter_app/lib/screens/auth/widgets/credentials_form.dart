@@ -43,7 +43,7 @@ extension _AuthCredentialsFormView on _AuthScreenState {
             RecallField(
               'Họ và tên',
               hint: 'Nguyễn Minh Anh',
-              onChanged: (v) => DemoScope.of(context).name = v,
+              onChanged: (value) => fullName = value.trim(),
               validator: (v) =>
                   v == null || v.trim().isEmpty ? 'Nhập họ và tên.' : null,
             ),
@@ -55,8 +55,8 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               padding: EdgeInsets.all(16),
               child: FigmaImage('imgIconMail', screen: 'M03', width: 20),
             ),
-            validator: (v) =>
-                v == null || !v.contains('@') ? 'Nhập email hợp lệ.' : null,
+            onChanged: (value) => email = value.trim(),
+            validator: validateEmail,
           ),
           RecallField(
             'Mật khẩu',
@@ -72,40 +72,26 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               onPressed: () => _refresh(() => hidden = !hidden),
               icon: const FigmaImage('imgIconEye', screen: 'M03'),
             ),
-            validator: (v) =>
-                v == null || v.length < 6 ? 'Nhập ít nhất 6 ký tự.' : null,
+            onChanged: (value) => password = value,
+            validator: (value) {
+              if (value == null || value.isEmpty) return 'Nhập mật khẩu.';
+              if (isRegister && value.length < 6) return 'Nhập ít nhất 6 ký tự.';
+              return null;
+            },
           ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => recallDialog(
-                context,
-                'Quên mật khẩu',
-                const RecallField('Email', hint: 'Nhập email của bạn'),
-                actions: [
-                  RecallButton(
-                    'Gửi hướng dẫn',
-                    onPressed: () {
-                      Navigator.pop(context);
-                      feedback(
-                        context,
-                        'Giao diện mẫu: chức năng gửi email sẽ được kết nối sau.',
-                      );
-                    },
-                  ),
-                ],
-              ),
+              onPressed: submitting ? null : () => go(context, '/forgot-password'),
               child: const Text('Quên mật khẩu?'),
             ),
           ),
+          if (authError case final message?)
+            Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           RecallButton(
-            isRegister ? 'Đăng ký' : 'Đăng nhập',
+            submitting ? 'Đang xử lý…' : (isRegister ? 'Đăng ký' : 'Đăng nhập'),
             fullWidth: true,
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                go(context, '/role');
-              }
-            },
+            onPressed: submitting ? null : () => _submitCredentials(isRegister),
           ),
           const Row(
             children: [
@@ -117,31 +103,25 @@ extension _AuthCredentialsFormView on _AuthScreenState {
               Expanded(child: Divider()),
             ],
           ),
-          RecallButton(
+          const RecallButton(
             'G    Tiếp tục với Google',
             outlined: true,
             fullWidth: true,
-            onPressed: () {
-              feedback(
-                context,
-                'Đang xem giao diện mẫu, chưa đăng nhập Google.',
-              );
-              go(context, '/role');
-            },
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Muted(isRegister ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'),
               TextButton(
-                onPressed: () =>
-                    go(context, isRegister ? '/login' : '/register'),
+                onPressed: submitting
+                    ? null
+                    : () => go(context, isRegister ? '/login' : '/register'),
                 child: Text(isRegister ? 'Đăng nhập' : 'Đăng ký ngay'),
               ),
             ],
           ),
           TextButton(
-            onPressed: () => go(context, '/student/dashboard'),
+            onPressed: submitting ? null : () => go(context, '/student/dashboard'),
             child: const Text('Xem giao diện mẫu'),
           ),
         ], gap: gap);
@@ -164,4 +144,22 @@ extension _AuthCredentialsFormView on _AuthScreenState {
       },
     );
   }
+
+  Future<void> _submitCredentials(bool isRegister) => submitAuth(() async {
+    final session = isRegister
+        ? await widget.authApi.register(fullName, email, password)
+        : await widget.authApi.login(email, password);
+    return () {
+      password = '';
+      if (session == null) {
+        feedback(context, 'Hãy kiểm tra email để xác nhận tài khoản rồi đăng nhập.');
+        Navigator.of(context).pushReplacementNamed('/login');
+        return;
+      }
+      final store = DemoScope.of(context);
+      store.authSession = session;
+      store.name = session.fullName;
+      Navigator.of(context).pushNamedAndRemoveUntil('/role', (_) => false);
+    };
+  });
 }

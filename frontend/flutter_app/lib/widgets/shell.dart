@@ -355,6 +355,8 @@ class AppShell extends StatelessWidget {
                               if (v == 'teacher' || v == 'student') {
                                 store.setRole(v == 'teacher');
                                 go(context, '/$v/dashboard');
+                              } else if (v == '/login') {
+                                signOut(context);
                               } else {
                                 go(context, v);
                               }

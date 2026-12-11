@@ -10,6 +10,15 @@ void go(BuildContext context, String route) {
   }
 }
 
+/// Clear the in-memory session before leaving the signed-in screens.
+void signOut(BuildContext context) {
+  final store = DemoScope.of(context);
+  if (store.examInProgress) return;
+  store.authSession = null;
+  store.name = 'Nguyễn Minh Anh';
+  Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+}
+
 /// Show a floating snack-bar with [text].
 void feedback(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(

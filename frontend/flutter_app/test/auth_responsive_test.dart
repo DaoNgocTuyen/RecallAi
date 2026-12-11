@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:recallai_frontend/design/recall_theme.dart';
 import 'package:recallai_frontend/recall_app.dart';
 import 'package:recallai_frontend/screens/teacher/teacher_screen.dart';
+import 'package:recallai_frontend/services/auth_api.dart';
 import 'package:recallai_frontend/widgets/recall_widgets.dart';
 
 void main() {
@@ -27,7 +30,20 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(RecallApp(initialRoute: route));
+        final client = MockClient((request) async {
+          expect(request.url.path, '/api/v1/auth/login');
+          return http.Response(
+            '{"access_token":"test-token","email":"student@recallai.test","full_name":"Student"}',
+            200,
+          );
+        });
+        addTearDown(client.close);
+        await tester.pumpWidget(
+          RecallApp(
+            initialRoute: route,
+            authApi: AuthApi(baseUrl: 'https://api.recallai.test', client: client),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final scrolls = tester.stateList<ScrollableState>(

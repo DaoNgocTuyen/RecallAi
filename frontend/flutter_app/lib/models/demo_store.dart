@@ -1,4 +1,5 @@
 import 'exam_draft.dart';
+import '../services/auth_api.dart';
 import 'package:flutter/material.dart';
 
 enum QuestionKind { choice, trueFalse, shortAnswer }
@@ -223,6 +224,7 @@ class DemoStore extends ChangeNotifier {
   int nextExamId = 1;
   bool teacher = false, sidebarCollapsed = false, reminder = true;
   String name = 'Nguyễn Minh Anh';
+  AuthSession? authSession;
   String source = 'Cơ sở dữ liệu.pdf';
   String textSource = '';
   bool sourceIsPdf = true, fileSelected = true;

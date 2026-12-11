@@ -11,7 +11,11 @@ class AccountSettingsCard extends StatelessWidget {
       child: VStack([
         const SectionTitle('Thông tin tài khoản'),
         RecallField('Họ và tên', initial: s.name, onChanged: (v) => s.name = v),
-        const RecallField('Email', initial: 'minh.anh@recallai.vn'),
+        RecallField(
+          'Email',
+          initial: s.authSession?.email ?? 'minh.anh@recallai.vn',
+          readOnly: true,
+        ),
         RecallButton(
           'Lưu thay đổi',
           onPressed: () {

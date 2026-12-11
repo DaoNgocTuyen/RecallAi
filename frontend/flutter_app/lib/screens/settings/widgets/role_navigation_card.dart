@@ -35,7 +35,7 @@ class RoleNavigationCard extends StatelessWidget {
           RecallButton(
             'Đăng xuất',
             quiet: true,
-            onPressed: () => go(context, '/login'),
+            onPressed: () => signOut(context),
           ),
         ]),
       ]),

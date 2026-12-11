@@ -7,11 +7,18 @@ import 'screens/student/student_screen.dart';
 import 'screens/teacher/teacher_screen.dart';
 import 'screens/teacher/exams/creation/exam_creation_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'services/auth_api.dart';
 
 class RecallApp extends StatefulWidget {
-  const RecallApp({super.key, this.initialRoute, this.store});
+  const RecallApp({
+    super.key,
+    this.initialRoute,
+    this.store,
+    this.authApi = const AuthApi(),
+  });
   final String? initialRoute;
   final DemoStore? store;
+  final AuthApi authApi;
   @override
   State<RecallApp> createState() => _RecallAppState();
 }
@@ -54,7 +61,7 @@ class _RecallAppState extends State<RecallApp> {
         } else if (path.startsWith('/teacher/')) {
           screen = TeacherScreen(path: path);
         } else {
-          screen = AuthScreen(path: path);
+          screen = AuthScreen(path: path, authApi: widget.authApi);
         }
         return MaterialPageRoute<void>(
           settings: settings,

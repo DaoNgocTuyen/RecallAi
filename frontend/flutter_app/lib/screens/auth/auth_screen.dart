@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recallai_frontend/design/recall_theme.dart';
 import 'package:recallai_frontend/models/demo_store.dart';
+import 'package:recallai_frontend/services/auth_api.dart';
 import 'package:recallai_frontend/widgets/recall_widgets.dart';
 
 part 'splash/splash_page.dart';
@@ -10,10 +11,12 @@ part 'register/register_page.dart';
 part 'role_selection/role_selection_page.dart';
 part 'role_selection/widgets/role_card.dart';
 part 'widgets/credentials_form.dart';
+part 'widgets/password_recovery.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.path});
+  const AuthScreen({super.key, required this.path, required this.authApi});
   final String path;
+  final AuthApi authApi;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -22,6 +25,10 @@ class _AuthScreenState extends State<AuthScreen> {
   final formKey = GlobalKey<FormState>();
   bool hidden = true, teacher = false;
   int step = 0;
+  bool submitting = false;
+  String fullName = '', email = '', password = '', recoveryCode = '';
+  String? recoveryToken, authError;
+  _RecoveryStep recoveryStep = _RecoveryStep.email;
   @override
   Widget build(BuildContext context) {
     final isSplash = widget.path == '/splash',
@@ -65,6 +72,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       _onboardingPage(context),
                     ] else if (isRole) ...[
                       _roleLayout(context),
+                    ] else if (widget.path == '/forgot-password') ...[
+                      _passwordRecovery(context),
                     ] else ...[
                       isRegister ? _registerPage(context) : _loginPage(context),
                     ],
@@ -79,4 +88,23 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _refresh(VoidCallback update) => setState(update);
+
+  String? validateEmail(String? value) =>
+      value == null || !value.trim().contains('@') ? 'Nhập email hợp lệ.' : null;
+
+  Future<void> submitAuth(Future<VoidCallback> Function() request) async {
+    if (submitting || !formKey.currentState!.validate()) return;
+    setState(() {
+      submitting = true;
+      authError = null;
+    });
+    try {
+      final onSuccess = await request();
+      if (mounted) onSuccess();
+    } on AuthFailure catch (error) {
+      if (mounted) setState(() => authError = error.message);
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
 }
