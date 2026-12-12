@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "title": "Đề mẫu · Công thức, bảng và hình",
+  "source_name": "de-minh-hoa.png",
+  "engine": "sample",
+  "warnings": [
+    "Đây là dữ liệu minh họa để thử bộ render, không phải kết quả OCR vừa chạy."
+  ],
+  "questions": [
+    {
+      "id": "q-1",
+      "number": 1,
+      "page": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Cho tam giác ABC vuông tại A, $AB=3$, $AC=4$. Tính $BC$."
+        },
+        {
+          "type": "image",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjAAAAFUCAIAAAC1HpHpAAAR5ElEQVR4nO3dCZiVdaHH8f/ADCAu7DDghmGCFqRJqeRV0NzByi3syTRTCzPrJi63uD3k1bQuem1xKc2UskzDBVDcNwgTNNCr3oumRiiu7AoDyJz7jGPoHWaGWc457/9938/n8enRYR54fUm+z++c/zmnolAoBABIWoekLwAA6ggSAFEQJACiIEgAREGQAIiCIAEQBUECIAqCBEAUBAmAKAgSAFEQJACiIEgAREGQAIiCIAEQBUECIAqCBEAUBAmAKAgSAFEQJACiIEgAREGQAIiCIAEQBUECIAqCBEAUBAmAKAgSAFEQJACiIEgAREGQAIiCIAEQBUECIAqVISuqhw9r8JUtu3bdtrr/ofuP+uYJJ3XbZpuErguAFqkoFAohQ0HacdvtKivfr+ySZcuWr1wRQujft+/0a3+7bXX/pK8RgNwE6dFbp++0/Q4bv7jgxRdOn3DeM88t+Oy++/3usl8keoEA5Pg5pMEfGXTphIkhhAdmz1pTU5P05QCQ1yCFEHb5yKAQQm1tbf3DdwDEKftBmvPkvBDCNltt1btnr6SvBYC8BmnmnMe+PXFCCOHccWdU/fOwAwARyvIpu6XLly9bsXzvT+45/tRx+37q00lfIADNydpoWPjKyw2+8viT8y+79lc9u3ff7aO7JHRRAOT72Pf69ev/tvDvV0y+7uY7p23RpcvUa64fOmTXpC8TgPw9h1RVVbXrzh/9+fkXHn/kF9bU1EyYdHHSVwRALoO00bdO+loI4bH581avWZP0tQCQ4yD16927/m9WrFqV9LUAkOMgzXp8TgihS+fOff9ZJgBik7VTdg0UCoWZcx87+8LzQwhfOOTwjh1yEWCANMry65Bqa2vfWPLWO6tXhxCGDh4y5ZfXbrPVVklfJgD5ex1SZceOPbp1HzZkt9EHfvYrRx/nnRoAYpadhQRAqnlOBYAoCBIAURAkAKIgSABEQZAAiIIgARAFQQIgCoIEQBQEqS1vUARA0XmnhjbW6LXHnyr+7wZAjllIbdxGphJAcQlS21UPHyZLAMUiSO2lSQBFIUhFYCoBtJ8gtUWjJxpMJYD2EKQiN0mWANpGkNrutcefMpUAikWQ2stUAigKQSoCUwmg/QSpaEwlgPYQpGIylQDaTJCKz1QCaANBKglTCaC1BKmETCWAlhOk0jKVAFpIkMrBVALYLEEqE1MJoHmCVFamEkBTBKncTCWARglSMkwlgAYEKcap5DMsgBwSpIQ12iQf9wfkkCAlz1QCEKSIOOwA5JyFFBfPKgG5JUjRMZWAfBKkSJlKQN4IUrxMJSBXBCl2phKQE4KUAqYSkAeClBqmEpBtgpQmphKQYYKUPqYSkEmClEqmEpA9gpRiphKQJYKUbqYSkBmClAWmEpABgpQRphKQdoKUKaYSkF6ClDWmEpBSgpRNphKQOoKUWT4ZHUgXQcrjVAohVA8fVvZrAWiOIGWfqQSkgiDlhcMOQOQEKV8cdgCiJUi5YyoBcRKknDKVgNgIUn6ZSkBUBCnvTCUgEoKEqQREQZB4n6kEJEuQ+IBnlYAECRINmUpAIgSJRphKQPkJEk0ylYByEiSaYyoBZSNIbJ6pBJSBINEiphJQaoJEK5hKQOkIEq1jKgElIki0hakEFJ0g0UY+GR0oLkGi+FMphFA9fJg7C7SKINFephJQFIJEcTjsALSTIFFMDjsAbSZIFJmpBLSNIFESphLQWoJEqZhKQKsIEqVlKgEtJEiUnKkEtIQgUSamEtA8QaJ8TCWgGYJEuZlKQKMEiQSYSsCmBInEmErAhwkSSTKVgI0EieSZSoAgEQtTCbCQiIipBHkmSMTFVILcEiRiZCpBDgkSkfLJ6JA3gkT6plIIoXr4sLJfC1BagkTsTCXICUEiHRx2gMwTJNLEYQfIMEEiZUwlyCpBIpVMJcgeQSKtTCXIGEEi3UwlyAxBIvVMJcgGQSIjTCVIO0EiO0wlSDVBImtMJUgpQSKDTCVIo8qQNrPmzrnhtimPzZ/31rKlW3XtOmTQR8eO+dyxR4ypqKhI+tKIy2uPP7Xpe7DWf6Wp92wFElRRKBRCSry7YcNZF0z847TbQwidOnWq7t1nxdurVqxcGUIYtc+IyZf+vKqqqnS/+of/aPPHWbo0+tbgfhMhNml6yO5nv7nmj9Nu77b11j+beMHzD/15ztQZCx6Ydcsvf92vd58HH5096eork75AIuVZJUiFNAXphttuCSH85N/+/bjRR3bu1Ln+iyP2/NR/nHVOCOGm6dOSvkDi5VkliF+ankO6+uJJhULh44MHN/j6zgN3CiGsfHtVQtdFanhWCWKWpiB98uNDG/36Q4/ODiHsvtvHy35FpPXhu0YPO3hWCZKVpofsGnh3w4aFr7x8ydVX/ejyn27Zteu/n/mdpK+I1PCsEkQoTQtpo1ffeH2Pww/a+I9jPnvw2aeN2+UjgxK9KLIzlZzBg0SkciFVVlYO2nHg9gMG1J/znjnnsftmzUz6okilph6ma/SkOFBSaXod0qZWr1lz47TbJl52ybp16y4653tfPW5s6X4tr0PKtqYK5IklKJtULqSNum6xxcnHHf+DM/+17lVK1/066cshxZwLh8SlO0j1jj7siPonlt5cuiTpayHdHHaABKXmUMPsJ+beO/ORLbt2HX/auAY/VFn5/r9FZceOSVwameJcOCQlNQtpybJlV/7u+km/uvLZ559r8EO33j0jhLBd/wE9unVP6OrIGlMJyi81QTpkv5HbVvcPIZx41pmzn5hbfxZj3bp1v7/9lh9c8pMQwlmnfj3payRTPKsEZZamU3YLXnxh7BnfePWN10MI3bbeuvs23V5/682atWsrKiq+c/Kp5447o6S/ulN2ueUAHpRHmoIUQnhn9erf3HzjjIce+NvCv6+pqenbq/c+e+x50rFf3HNoyV81Ikg55zMsoNRSFqQECRKmEpRUap5DgsR5VglKSpCgdRzAgxIRJGg1UwlKQZCgjUwlKC5BgrYzlaCIBAnay1SCohAkKAJTCdpPkKBoTCVoD0GCYjKVoM0ECYrPVII2ECQo91Rq6i2IIOcECUqo0SY18w7ikGeCBKVlKkELCRKUg8MOsFmCBOXjWSVohiBBWZlK0BRBggSYSrApQYJkmErQgCBBkkwl2EiQIGGmEtQTJIiCqQSCBLEwlcg5QYK4mErkliBBdEwl8kmQIFKmEnkjSBAvU4lcESSInalETggSpICpRB4IEqSGqUS2CRKkialEhgkSpI+pRCYJEqSST0YnewQJsjaVQgjVw4eV/VqgvQQJ0s1UIjMECbLAYQcyQJAgOxx2INUECTLFVCK9BAkyyFQijQQJsslUInUECbLMVCJFBAkyzlQiLQQJcsFUIn6CBHlhKhE5QYJ8MZWIliBB7phKxEmQIKdMJWIjSJBfphJRESTIO1OJSAgSYCoRBUEC3mcqkSxBAj7gWSUSJEhAQ6YSiRAkoBE+GZ3yEySgdVMphFA9fJi7RtEJEtAcU4myESRg8xx2oAwECWgphx0oKUECWsFUonQECWg1U4lSECSgLUwlik6QgLYzlSgiQQLaxVSiWAQJKAJTifYTJKA4TCXaSZCAYjKVaDNBAorMVKJtBAkoCVOJ1hIkoFRMJVpFkIDSMpVooYpCodDS78236uHDVozet4g/4ZqJVxTxZ4P4NfopSk195BI5ZCElZouJpyf3i0MCTCWaJ0hA+XhWiWZ4yK4tjza080GGjdvIo3bkVlMfgu4RvDyzkIAE+GR0NiVIQGKa2kNN7SeyTZCAJJlKbCRIQPIcdkCQgIg4F55zFhIQEVMpzwQJiI6plE+CBMTIVMohQQLiZSrliiABUTOV8kOQgBQwlfJAkIB0MJUyT5CANDGVMkyQgJQxlbJKkIBUMpWyR5CAtDKVMkaQgHQzlTJDkIDUM5WyQZCAjDCV0q4y6QsAKHKTNv3A2erhw5r6dNpN1dbW3vng/X+6c/q8Z55eunxZl85dBu048IARnznhqGP69+3nd6t0LCQga9ozlZYsW3b0N0455dyz7nr4wbeWLunTq3ehUJj/7NOXXvPLEUeNuX7KTaW5ZOpYSG3Rkv9bN2f0vsX5eYDW2OxIWr5yxaEnHr9o8eIdt93u3HFnjDnwoKqqqhDCC/9YeMXk39xw2y3nXnRB7Ybarx431o0vBQsJ4H3jLzx/0eLFQ4fsetfk3x916OH1NQohDNphx0smTPzhd88OIfzgv/5z8euvuWWlIEgt1fIHoDer2/RZ9X8V6ycE2u+/F/zv9Pvv7dSp05UXXNyjW/dNv+HrXzphrz0+uX79+slTbnbDS8FDdgB1ptw5PYRwyH4jdx64U1N35ILx5z373IL+/RxtKAlBSmYkAbF5dN4TIYRD9x/VzPcMHTxk6OAhZbyofPGQHUCd1954I4Sw/YABbkdSBAmgztIVy0MIPbbp5nYkRZAA6vR87yDD0hUr3I6kCBJAneq+fUMIixa/4nYkRZAA6uy1+x4hhLsefrCZ2/HU/zx7w223PPjobLesFAQJoM4xh40OIdwz8+HnX3qxqTsyYdKPz7pg4l/mPe6WlYIgAdQZtutuh486cN26dadPOG/ZewccGrhi8nVznpxXVVV1wheOcctKoaJQKJTkJwZIm2Urlh/05bEvv7p4hwHbnnf6tza+l93zL714+W+vu3HqbSGEi875nveyK5FsBmnVO28PPXhUzdq1vXr0mD/j/qpKr/8FWuStpUtPPW/8o3+te1CusmPHfn36Ll+54p3Vq0MIW3Tp8sPvnv2Vo451K0skm39ST733npq1a+vfSf6+WY8cNvKApK8ISIfePXtOueqa6fffO2XGHfOeefr1N9/o0rnLJ3b72AH7fOYrRx/r85BKKpsL6civnTjnyXnfPvmUn157zSH7jbz+0p8lfUUA5O9Qw0uL/jHnyXn9evc586RTunTufP+fZ765dEnSFwVA/oJ00/SpIYTDRo7asmvXkXuPeHfDhj+99ya+AMQsa0EqFAo3v5ef0Qce/N7/HhRCqD8bA0DMshakWXPnvPzq4l49euyz5/C6d5IfOapL584LXnxh/rNPJ31pAOQpSH+cfnvdoYaDDunYoe5fbauuW9Z/uomRBBC5TAXpndWr73jgvo1vAVLvuNFHhhBuvXvG2nV1B8EBiFOmgjT1vrvX1NQM3G77PYcO2/jF/fce0bdX7xWrVs14qLn3TAQgWZl6HdLnTj3psXl/DSH06dnrw1+vP/Y9cu8RN/7iquSujlRav379yLFHv7Dw73UfcX3r9J223yHpK4LMys47NSx85eU58+fV/32jLzx6ZM5fFr/+2oB+1WW/NFLs8t9eV18joNSyE6Sbpk8tFAqf2O1jd0/+w6Y/euCXjn3muQU33THtOyefmsTVkUqLFi++7Ne/qqqqWr9+fdLXAtmXkeeQCoXCTXdMbXCc4cOOPWJM3Rm8aXVn8KCFvj/popq1a88+bZw7BmWQkSDNfmLuosWLO3bo8PlDDm30G44+7IiOHTq8tOgf9U8ywWbd9fCD9zzy8M4Ddxr35RPdLiiDjASpfvrst9feDY4zbNSnZ6/99x4RQvjDNO/awOatqamZMOnH9R9+U/+JOECpZSFI76xePf29lx8dddgRzXzbF997QdK0++5ZvWZNGa+OVLrk6qtefnXx5w8+9F8+vVfS1wJ5kalj31AUz7/04gHHH9O5U+c/3zK1X+8+IYTq4XWvbHPsG0oqCwsJiuvciy9c/+6753zjm/U1AspDkOD/ufnOabOfmPuxXQZ/beyX3BooJ0GCD6x8++3zL7u0oqLi4vO+X//+vEDZ+E8OPvCjy3/65tIlY8d8/lPDdndfoMwcaoAPDPj07rW1tc3fkfGnjRvvpbJQAtl56yBov6beO7X+7ew6dugwcPsdenbv7lZDKVhIsHmOfUMZeA4JgCgIEgBR8JAdAFGwkACIgiABEAVBAiAKggRAFAQJgCgIEgBRECQAoiBIAERBkACIgiABEAVBAiAKggRAFAQJgCgIEgBRECQAoiBIAERBkACIgiABEAVBAiAKggRAFAQJgCgIEgBRECQAoiBIAERBkACIgiABEAVBAiAKggRAFAQJgCgIEgAhBv8Hq4EE8eoUbgIAAAAASUVORK5CYII=",
+          "alt": "Tam giác ABC vuông tại A"
+        },
+        {
+          "type": "math",
+          "text": "BC=\\sqrt{AB^2+AC^2}"
+        }
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "5"
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "7"
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "12"
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "25"
+            }
+          ]
+        }
+      ],
+      "correct_choice_id": "A",
+      "answer_source": "printed_key",
+      "warnings": []
+    },
+    {
+      "id": "q-2",
+      "number": 2,
+      "page": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Theo bảng, giá trị lớn nhất của $y$ là bao nhiêu?"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "$x$",
+              "1",
+              "2",
+              "3"
+            ],
+            [
+              "$y$",
+              "2",
+              "6",
+              "4"
+            ]
+          ]
+        }
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "4"
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "6"
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "3"
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "2"
+            }
+          ]
+        }
+      ],
+      "correct_choice_id": "B",
+      "answer_source": "printed_key",
+      "warnings": []
+    },
+    {
+      "id": "q-3",
+      "number": 3,
+      "page": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Thử trạng thái chưa có đáp án: chọn một biểu thức."
+        }
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "$\\frac{1}{2}$"
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "$\\sqrt{2}$"
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "$2^3$"
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "$x+1$"
+            }
+          ]
+        }
+      ],
+      "correct_choice_id": null,
+      "answer_source": "none",
+      "warnings": []
+    }
+  ]
+}

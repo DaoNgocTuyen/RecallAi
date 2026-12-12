@@ -19,5 +19,12 @@ flutter run -d chrome
 
 Hướng dẫn và danh sách màn hình: [frontend/flutter_app/README.md](frontend/flutter_app/README.md).
 
+## Module nhập đề PDF / ảnh
+
+Đã có luồng Datalab → JSON → xem/sửa/xác nhận → làm bài trắc nghiệm.
+Frontend nằm riêng tại `frontend/flutter_app/lib/features/exam_import/`, backend
+tại `backend/recallai/app/features/exam_import/`. Route `/exam-import`.
+Xem [hướng dẫn chạy, cấu trúc file và giới hạn bản thử nghiệm](docs/EXAM_IMPORT.md).
+
 Thiết kế gốc: [RecallAI trên Figma](https://www.figma.com/design/jtdPE6oTE3hNoAOn3FTbOS/Untitled?node-id=0-1).
 
