@@ -222,16 +222,47 @@ class DemoStore extends ChangeNotifier {
   final examDrafts = <ExamDraft>[];
   ExamDraft? pendingExam, activeExam;
   int nextExamId = 1;
-  bool teacher = false, sidebarCollapsed = false, reminder = true;
-  String name = 'Nguyễn Minh Anh';
+  bool _demoTeacher = false;
+  bool sidebarCollapsed = false, reminder = true;
+  bool get teacher => authSession == null
+      ? _demoTeacher
+      : authSession?.workspace == AccountWorkspace.teacher;
+  String _demoName = 'Nguyễn Minh Anh';
   AuthSession? authSession;
-  String source = 'Cơ sở dữ liệu.pdf';
-  String textSource = '';
-  bool sourceIsPdf = true, fileSelected = true;
+  bool demoEnabled = false;
+  bool get isDemo => authSession == null;
+  String get name => authSession?.fullName ?? _demoName;
+  set name(String value) {
+    if (isDemo) _demoName = value;
+  }
+
+  String _demoSource = 'Cơ sở dữ liệu.pdf';
+  String _demoTextSource = '';
+  bool _demoSourceIsPdf = true, _demoFileSelected = true;
+
+  String get source => isDemo ? _demoSource : '';
+  set source(String value) {
+    if (isDemo) _demoSource = value;
+  }
+
+  String get textSource => isDemo ? _demoTextSource : '';
+  set textSource(String value) {
+    if (isDemo) _demoTextSource = value;
+  }
+
+  bool get sourceIsPdf => isDemo && _demoSourceIsPdf;
+  set sourceIsPdf(bool value) {
+    if (isDemo) _demoSourceIsPdf = value;
+  }
+
+  bool get fileSelected => isDemo && _demoFileSelected;
+  set fileSelected(bool value) {
+    if (isDemo) _demoFileSelected = value;
+  }
   int quantity = 10;
   String difficulty = 'Trung bình';
   Set<QuestionKind> kinds = QuestionKind.values.toSet();
-  final documents = [
+  final _demoDocuments = [
     DemoDocument('DOC-CSDL-001', 'Cơ sở dữ liệu.pdf', 'Cơ sở dữ liệu', 24),
     DemoDocument('DOC-CS-001', 'Lập trình C#.pdf', 'Lập trình C#', null),
     DemoDocument(
@@ -242,6 +273,7 @@ class DemoStore extends ChangeNotifier {
       ready: false,
     ),
   ];
+  List<DemoDocument> get documents => isDemo ? _demoDocuments : const [];
   List<LearningQuestion> quiz = List.of(sampleQuestions);
   List<int?> answers = List<int?>.filled(10, null);
   final Map<int, String> shortAnswers = {};
@@ -252,7 +284,11 @@ class DemoStore extends ChangeNotifier {
   List<int?> assignmentAnswers = [];
   int questionIndex = 0, explanationIndex = 5, cardIndex = 0, attempts = 1;
   bool submitted = false, hasAttempt = true;
-  bool examInProgress = false;
+  bool _demoExamInProgress = false;
+  bool get examInProgress => isDemo && _demoExamInProgress;
+  set examInProgress(bool value) {
+    if (isDemo) _demoExamInProgress = value;
+  }
   List<int?> lastAnswers = [0, 1, 0, 0, 1, 0, 0, 1, 2, 1];
   List<LearningQuestion> lastQuiz = List.of(sampleQuestions);
   final flashcards = <DemoFlashcard>[];
@@ -322,11 +358,13 @@ class DemoStore extends ChangeNotifier {
 
   void update() => notifyListeners();
   void setRole(bool value) {
-    teacher = value;
+    if (authSession != null) return;
+    _demoTeacher = value;
     update();
   }
 
   void chooseSource(DemoDocument doc) {
+    if (!isDemo) return;
     viewerPage = 12;
     source = doc.title;
     sourceIsPdf = true;

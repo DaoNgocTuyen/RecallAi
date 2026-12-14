@@ -12,60 +12,7 @@ extension _StudentReviewCalendarPageView on _StudentScreenState {
       ),
       Metric('${156 + s.reviewEvents}', 'Tổng thẻ đã ôn'),
     ]),
-    ActionGroup([
-      RecallButton(
-        'Theo tuần',
-        secondary: !monthly,
-        outlined: monthly,
-        onPressed: () => _refresh(() => monthly = false),
-      ),
-      RecallButton(
-        'Theo tháng',
-        secondary: monthly,
-        outlined: !monthly,
-        onPressed: () => _refresh(() => monthly = true),
-      ),
-      RecallButton(
-        'Bắt đầu ôn tập',
-        onPressed: () => go(context, '/student/flashcards'),
-      ),
-    ]),
-    RecallCard(
-      child: VStack([
-        const SectionTitle('Tháng 11, 2026', large: true),
-        Muted('Lịch mẫu · ${timeLabel(s.now)}', small: true),
-        AdaptiveGrid(
-          [
-            for (final n
-                in monthly
-                    ? List.generate(30, (i) => i + 1)
-                    : [9, 10, 11, 12, 13, 14, 15])
-              RecallCard(
-                padding: 16,
-                color: [12, 13, 15].contains(n)
-                    ? RecallColors.mint
-                    : Colors.white,
-                child: VStack([
-                  Text(
-                    '$n',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  if (n == 12)
-                    Text(
-                      'Hôm nay · ${s.dueCount} thẻ',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  if (n == 13) const Muted('10 thẻ', small: true),
-                  if (n == 15) const Muted('2 thẻ', small: true),
-                ]),
-              ),
-          ],
-          columns: 7,
-          minWidth: 95,
-          gap: 12,
-        ),
-      ]),
-    ),
+    _reviewCalendar(s),
     RecallCard(
       child: VStack([
         const SectionTitle('Buổi ôn theo môn học'),
@@ -100,7 +47,12 @@ extension _StudentReviewCalendarPageView on _StudentScreenState {
       RecallCard(
         child: VStack([
           SectionTitle(c.front),
-          Muted('${c.id} · ${c.question.topic} · DOC-CSDL-001', small: true),
+          Muted(
+            s.isDemo
+                ? '${c.id} · ${c.question.topic} · DOC-CSDL-001'
+                : '${c.id} · ${c.question.topic}',
+            small: true,
+          ),
           Text(
             'Ôn tiếp: ${timeLabel(c.due)}',
             style: const TextStyle(
@@ -135,4 +87,149 @@ extension _StudentReviewCalendarPageView on _StudentScreenState {
       small: true,
     ),
   ], gap: 24);
+
+  Widget _reviewCalendar(DemoStore s) {
+    final today = DateUtils.dateOnly(s.now);
+    final monthStart = DateTime(today.year, today.month);
+    final firstDay = monthly ? monthStart : today;
+    final firstMonday = DateTime(
+      firstDay.year,
+      firstDay.month,
+      firstDay.day - firstDay.weekday + DateTime.monday,
+    );
+    final daysInMonth = DateUtils.getDaysInMonth(today.year, today.month);
+    final rows = monthly ? (daysInMonth + monthStart.weekday + 5) ~/ 7 : 1;
+
+    return RecallCard(
+      minHeight: 0,
+      padding: 16,
+      child: VStack([
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 16,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SectionTitle('Tháng ${today.month}, ${today.year}', large: true),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Theo tuần')),
+                ButtonSegment(value: true, label: Text('Theo tháng')),
+              ],
+              selected: {monthly},
+              onSelectionChanged: (selection) =>
+                  _refresh(() => monthly = selection.single),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                foregroundColor: RecallColors.ink,
+                selectedForegroundColor: RecallColors.green,
+                selectedBackgroundColor: RecallColors.mint,
+                side: const BorderSide(color: RecallColors.border),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final label in const ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'])
+              Expanded(
+                child: Center(child: Muted(label, small: true)),
+              ),
+          ],
+        ),
+        for (var row = 0; row < rows; row++)
+          Row(
+            children: [
+              for (var column = 0; column < DateTime.daysPerWeek; column++)
+                Expanded(
+                  child: _calendarDay(
+                    s,
+                    today,
+                    DateTime(
+                      firstMonday.year,
+                      firstMonday.month,
+                      firstMonday.day + row * DateTime.daysPerWeek + column,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        const Divider(height: 1),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Muted(
+              'Hôm nay, ${dateLabel(today)} · ${s.dueCount} thẻ cần ôn',
+              small: true,
+            ),
+            RecallButton(
+              'Bắt đầu ôn tập',
+              onPressed: () => go(context, '/student/flashcards'),
+            ),
+          ],
+        ),
+      ], gap: 8, crossAxisAlignment: CrossAxisAlignment.stretch),
+    );
+  }
+
+  Widget _calendarDay(DemoStore s, DateTime today, DateTime date) {
+    if (monthly && date.month != today.month) return const SizedBox.shrink();
+
+    final isToday = DateUtils.isSameDay(date, today);
+    final count = isToday
+        ? s.dueCount
+        : switch ((date.year, date.month, date.day)) {
+            (2026, 11, 13) => 10,
+            (2026, 11, 15) => 2,
+            _ => 0,
+          };
+    final textColor = isToday ? Colors.white : RecallColors.ink;
+    return Semantics(
+      label: '${isToday ? 'Hôm nay, ' : ''}${dateLabel(date)} · $count thẻ',
+      excludeSemantics: true,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        constraints: BoxConstraints(
+          minHeight: math.max(
+            52.0,
+            MediaQuery.textScalerOf(context).scale(36) + 12,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        decoration: BoxDecoration(
+          color: isToday
+              ? RecallColors.green
+              : count > 0
+              ? RecallColors.mint
+              : RecallColors.background,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Center(
+          child: VStack([
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${date.day}',
+                style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (count > 0)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    color: isToday ? Colors.white : RecallColors.green,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+          ], gap: 1, crossAxisAlignment: CrossAxisAlignment.center),
+        ),
+      ),
+    );
+  }
 }

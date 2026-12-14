@@ -89,7 +89,7 @@ Chạy migration từ `backend/recallai/` với `RECALLAI_DATABASE_URL` trỏ t�
 .\.venv\Scripts\python.exe -m alembic current
 ```
 
-Backend tạo hồ sơ ở lần đăng nhập đầu tiên hoặc ngay khi đăng ký nếu Supabase cấp phiên. Cập nhật hồ sơ qua model SQLAlchemy sẽ cập nhật `updated_at`.
+Backend tạo hồ sơ khi đăng nhập lần đầu hoặc khi đăng ký nếu Supabase cấp phiên. Người dùng chọn vai trò một lần sau khi đăng nhập. Backend ghi thời điểm lựa chọn vào `workspace_selected_at` và trả vai trò đã lưu ở các lần đăng nhập sau. Hồ sơ cũ chưa có thời điểm lựa chọn sẽ chọn một lần. Vai trò đã lưu không thể đổi trong ứng dụng.
 
 ## Đăng nhập, đăng ký và khôi phục mật khẩu
 

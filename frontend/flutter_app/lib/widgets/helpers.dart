@@ -15,7 +15,9 @@ void signOut(BuildContext context) {
   final store = DemoScope.of(context);
   if (store.examInProgress) return;
   store.authSession = null;
+  store.demoEnabled = false;
   store.name = 'Nguyễn Minh Anh';
+  store.setRole(false);
   Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
 }
 

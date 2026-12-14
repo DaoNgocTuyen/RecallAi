@@ -10,28 +10,35 @@ class RoleNavigationCard extends StatelessWidget {
     return RecallCard(
       child: VStack([
         const SectionTitle('Vai trò và điều hướng'),
+        if (s.authSession?.workspace != null) ...[
+          Pill(s.teacher ? 'Giáo viên' : 'Học sinh / Sinh viên'),
+          const Muted('Vai trò đã được lưu cố định cho tài khoản.'),
+        ],
         ActionGroup([
-          RecallButton(
-            'Giao diện sinh viên',
-            secondary: true,
-            onPressed: () {
-              s.setRole(false);
-              go(context, '/student/dashboard');
-            },
-          ),
-          RecallButton(
-            'Giao diện giáo viên',
-            outlined: true,
-            onPressed: () {
-              s.setRole(true);
-              go(context, '/teacher/dashboard');
-            },
-          ),
-          RecallButton(
-            'Xem giới thiệu',
-            quiet: true,
-            onPressed: () => go(context, '/onboarding'),
-          ),
+          if (s.authSession == null) ...[
+            RecallButton(
+              'Giao diện sinh viên',
+              secondary: true,
+              onPressed: () {
+                s.setRole(false);
+                go(context, '/student/dashboard');
+              },
+            ),
+            RecallButton(
+              'Giao diện giáo viên',
+              outlined: true,
+              onPressed: () {
+                s.setRole(true);
+                go(context, '/teacher/dashboard');
+              },
+            ),
+          ],
+          if (s.isDemo)
+            RecallButton(
+              'Xem giới thiệu',
+              quiet: true,
+              onPressed: () => go(context, '/onboarding'),
+            ),
           RecallButton(
             'Đăng xuất',
             quiet: true,

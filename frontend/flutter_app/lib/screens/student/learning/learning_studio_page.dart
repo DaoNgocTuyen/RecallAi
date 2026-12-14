@@ -2,7 +2,20 @@ part of '../student_screen.dart';
 
 // UI and actions for this feature; navigation state is owned by the screen.
 extension _StudentLearningStudioPageView on _StudentScreenState {
-  Widget _studio(DemoStore s) => VStack([
+  Widget _studio(DemoStore s) {
+    if (s.isDemo) return _demoStudio(s);
+    return EmptyPanel(
+      'Chưa có nguồn học liệu',
+      'Chọn PDF hoặc ảnh chụp đề để xem câu hỏi và làm bài trong phiên hiện tại.',
+      action: RecallButton(
+        'Nhập đề từ PDF / ảnh',
+        leading: const Icon(Icons.document_scanner_outlined, size: 20),
+        onPressed: () => go(context, '/exam-import'),
+      ),
+    );
+  }
+
+  Widget _demoStudio(DemoStore s) => VStack([
     RecallButton(
       'Nhập đề từ PDF / ảnh',
       leading: const Icon(Icons.document_scanner_outlined, size: 20),
@@ -50,47 +63,87 @@ extension _StudentLearningStudioPageView on _StudentScreenState {
           else
             RecallCard(
               color: RecallColors.background,
+              padding: 16,
+              minHeight: 0,
               child: VStack([
-                const FigmaImage('imgBiuTngUpload', screen: 'S03', width: 40),
-                const SectionTitle('Tải tệp PDF của bạn', large: true),
-                const Muted(
-                  'PDF tối đa 20 MB · Tệp và tiến trình tải được mô phỏng.',
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.upload_file_outlined,
+                      color: RecallColors.green,
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: VStack([
+                        SectionTitle('Tải tệp PDF'),
+                        Muted('Tệp mẫu · Tối đa 20 MB', small: true),
+                      ], gap: 4),
+                    ),
+                  ],
                 ),
                 RecallButton(
                   'Chọn PDF mẫu',
                   outlined: true,
                   onPressed: busy ? null : () => _selectPdf(s),
                 ),
-              ]),
+              ], gap: 12),
             ),
           if (!textMode && s.fileSelected)
             RecallCard(
               color: RecallColors.mint,
-              child: VStack([
-                Text(
-                  s.source,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const Muted('DOC-CSDL-001 · 2,4 MB · 24 trang', small: true),
-                Pill(busy ? 'Đang xử lý…' : 'Sẵn sàng tạo nội dung'),
-                RecallButton(
-                  'Xóa tệp đã chọn',
-                  quiet: true,
-                  onPressed: () {
-                    s.fileSelected = false;
-                    s.update();
-                  },
-                ),
-              ]),
+              padding: 16,
+              minHeight: 0,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.picture_as_pdf_outlined,
+                    color: RecallColors.green,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: VStack([
+                      Text(
+                        s.source,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const Muted(
+                        'DOC-CSDL-001 · 2,4 MB · 24 trang',
+                        small: true,
+                      ),
+                      Text(
+                        busy ? 'Đang xử lý…' : 'Sẵn sàng tạo nội dung',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: RecallColors.green,
+                        ),
+                      ),
+                    ], gap: 4),
+                  ),
+                  IconButton(
+                    tooltip: 'Xóa tệp đã chọn',
+                    icon: const Icon(Icons.close),
+                    onPressed: busy
+                        ? null
+                        : () {
+                            s.fileSelected = false;
+                            s.update();
+                          },
+                  ),
+                ],
+              ),
             ),
           if (busy)
             const LinearProgressIndicator(color: RecallColors.primaryDark),
-          RecallButton(
-            'Chọn tài liệu trong thư viện',
-            quiet: true,
+          TextButton(
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
             onPressed: () => go(context, '/student/documents'),
+            child: const Text('Chọn tài liệu trong thư viện'),
           ),
-        ]),
+        ], crossAxisAlignment: CrossAxisAlignment.stretch),
       ),
       RecallCard(
         child: VStack([
@@ -159,7 +212,7 @@ extension _StudentLearningStudioPageView on _StudentScreenState {
         ),
       ],
     );
-    if (!mounted || result == null) return;
+    if (!mounted || !s.isDemo || result == null) return;
     if (!result) {
       feedback(context, 'Không thể tải tệp: tệp mẫu vượt giới hạn 20 MB.');
       return;
@@ -167,6 +220,10 @@ extension _StudentLearningStudioPageView on _StudentScreenState {
     _refresh(() => busy = true);
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
+    if (!s.isDemo) {
+      _refresh(() => busy = false);
+      return;
+    }
     s.source = 'Cơ sở dữ liệu.pdf';
     s.sourceIsPdf = true;
     s.fileSelected = true;

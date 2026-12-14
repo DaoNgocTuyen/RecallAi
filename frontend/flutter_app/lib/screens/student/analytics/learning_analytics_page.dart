@@ -107,7 +107,9 @@ extension _StudentLearningAnalyticsPageView on _StudentScreenState {
                 child: VStack([
                   SectionTitle('$name · $value'),
                   Muted(
-                    '${name == 'SQL JOIN' ? 'Cơ sở dữ liệu.pdf' : 'Lập trình C#.pdf'} · $detail',
+                    s.isDemo
+                        ? '${name == 'SQL JOIN' ? 'Cơ sở dữ liệu.pdf' : 'Lập trình C#.pdf'} · $detail'
+                        : detail,
                     small: true,
                   ),
                   ActionGroup([

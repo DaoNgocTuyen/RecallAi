@@ -2,11 +2,12 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.features.accounts.models import User
-from app.features.accounts.schemas import AuthSession
+from app.features.accounts.schemas import AuthSession, Workspace, WorkspaceSelection
 
 
 def create_session(payload: dict[str, Any], db: Session) -> AuthSession:
@@ -42,6 +43,23 @@ def create_session(payload: dict[str, Any], db: Session) -> AuthSession:
         user_id=user_id,
         email=email,
         full_name=profile.full_name,
+        workspace=profile.preferred_workspace if profile.workspace_selected_at else None,
     )
     db.commit()
     return session
+
+
+def select_workspace(db: Session, user_id: UUID, workspace: Workspace) -> WorkspaceSelection:
+    # The conditional write lets only the first request set the workspace.
+    selected = db.scalar(
+        update(User)
+        .where(User.id == user_id, User.workspace_selected_at.is_(None))
+        .values(preferred_workspace=workspace, workspace_selected_at=func.now())
+        .returning(User.preferred_workspace)
+    )
+    if selected is None:
+        selected = db.scalar(select(User.preferred_workspace).where(User.id == user_id))
+    if selected is None:
+        raise HTTPException(status_code=404, detail="profile_unavailable")
+    db.commit()
+    return WorkspaceSelection(workspace=selected)

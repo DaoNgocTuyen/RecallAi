@@ -17,9 +17,7 @@ class ImportedExamAttempt extends StatefulWidget {
 }
 
 class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
-  late final questions = widget.exam.questions
-      .where((q) => q.included)
-      .toList();
+  List<ImportedQuestion> get questions => widget.exam.questions;
   final answers = <String, String>{};
   int index = 0;
   bool submitted = false;
@@ -184,7 +182,7 @@ class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
       const SectionTitle('Đã nộp bài', large: true),
       Text(
         keyed.isEmpty
-            ? 'Đề chưa có đáp án xác nhận nên chưa thể chấm điểm.'
+            ? 'Đề chưa có đáp án nên chưa thể chấm điểm.'
             : '$correct / ${keyed.length} câu có đáp án được trả lời đúng.',
       ),
       if (keyed.length != questions.length)

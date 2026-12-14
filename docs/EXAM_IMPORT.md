@@ -2,7 +2,7 @@
 
 Đây là luồng **số hóa đề đã có câu trắc nghiệm**, không sinh câu mới từ bài giảng.
 
-PDF/ảnh → Datalab Convert → JSON nội dung → xem/sửa/xác nhận → làm bài → kết quả.
+PDF/ảnh → Datalab Convert → danh sách câu hỏi → làm bài → kết quả.
 
 ## Tìm module ở đâu
 
@@ -54,12 +54,29 @@ Flutter 3.47.9 trên Windows có thể lỗi LSP với đường dẫn Unicode k
 Máy này có junction `D:\DevTools\RecallAiDemo` trỏ tới frontend thật trên ổ D;
 có thể chạy `flutter analyze` hoặc `flutter test` từ đó.
 
+## Chạy trên Android
+
+Khởi động backend trên máy phát triển ở cổng 8010 như trên. Từ
+`frontend/flutter_app`, chạy trên Android Emulator:
+
+```powershell
+flutter run -d <emulator-id> --dart-define=RECALLAI_API_URL=http://10.0.2.2:8010
+flutter build apk --debug --dart-define=RECALLAI_API_URL=http://10.0.2.2:8010
+```
+
+APK debug nằm tại `build/app/outputs/flutter-apk/app-debug.apk`. Với điện thoại
+kết nối USB, chạy `adb reverse tcp:8010 tcp:8010` rồi dùng
+`RECALLAI_API_URL=http://127.0.0.1:8010`. Bản phát hành dùng URL HTTPS của backend.
+
+Trong app, mở **Luyện tập AI → Nhập đề từ PDF / ảnh** hoặc
+**Tạo đề → Nhập đề từ PDF / ảnh**. App dùng trình chọn tệp hệ thống Android.
+
 ## Cách thử
 
-1. Bấm **Thử đề mẫu có công thức, bảng và hình** để kiểm tra bộ render; không gọi OCR.
+1. Để thử đề mẫu, chọn **Xem giao diện mẫu** rồi mở màn nhập đề, hoặc mở `/#/demo/exam-import` trên Web. Bấm **Thử đề mẫu có công thức, bảng và hình** để xem nội dung có sẵn.
 2. Chọn PDF/PNG/JPG/WebP, bấm **Đọc đề bằng Datalab** để gọi dịch vụ thật.
-3. Đối chiếu từng câu với nguồn; sửa chữ, LaTeX, bảng hoặc chọn đáp án đúng.
-4. Xác nhận từng câu; có thể bỏ chọn câu không dùng. Bắt đầu làm bài.
+3. Xem danh sách câu hỏi và lựa chọn ngay khi Datalab đọc xong đề.
+4. Bấm **Bắt đầu làm** để làm toàn bộ đề.
 5. Nộp để xem kết quả. Câu không có đáp án được ghi là chưa chấm, không tính sai.
 6. **Xem JSON → Sao chép JSON** giúp kiểm tra/chuyển giao dữ liệu.
 
@@ -76,7 +93,7 @@ Tái tạo fixture: `python backend/recallai/tests/make_exam_import_fixture.py`.
 - Hình mặc định dùng ảnh gốc Datalab trích xuất. Có thể dựng lại hình học thành
   SVG theo luồng bên dưới. Không đảm bảo nhận diện chính xác mọi hình hoặc nhãn.
 - Chỉ nhận đáp án từ dòng `Đáp án: B` hoặc khóa dạng `ĐÁP ÁN / 1-A 2-B`.
-  Không lấy dấu tick, khoanh, chữ in đậm làm đáp án. Đáp án OCR vẫn cần người dùng duyệt.
+  Không lấy dấu tick, khoanh, chữ in đậm làm đáp án. Đáp án nhận diện được hiển thị ở kết quả.
 - Đề/bài làm chỉ lưu trong bộ nhớ màn hình, không lưu database hoặc lịch sử.
 - Endpoint dành cho demo local. Chưa có xác thực upload, quota theo người dùng,
   worker, lưu tệp lâu dài hoặc khôi phục job. Không public backend này trực tiếp.
@@ -96,13 +113,12 @@ Khi bấm **Dựng lại hình bằng AI**, riêng hình và ngữ cảnh câu �
 Mỗi lượt có tối đa hai lần gọi nếu lần đầu trả JSON không hợp lệ; kết quả hợp lệ
 được cache trong tiến trình một giờ, tối đa 16 hình.
 
-- Sau khi đọc đề, hệ thống tự gửi từng hình tới Vision để dựng SVG, có tiến độ
-  từng hình. Màn duyệt hiện ảnh gốc và SVG đề xuất; SVG chưa tự áp dụng.
-  Nếu dựng thất bại, lỗi hiện cạnh ảnh gốc; **Dựng lại hình bằng AI** cho phép thử lại.
-- Nút **Thử đề mẫu** không gọi OCR/Vision; có thể bấm dựng hình riêng khi muốn.
-- **Sửa dữ liệu hình** cho phép sửa geometry JSON rồi vẽ lại, không gọi AI.
+- Danh sách câu hỏi hiển thị ảnh gốc ngay sau khi đọc đề. Khi bấm **Dựng SVG cho hình**,
+  app gửi ảnh hình học và ngữ cảnh câu tới Vision. Nếu dựng thất bại, lỗi hiện cạnh
+  ảnh gốc và có thể thử lại từng hình.
+- Nút **Thử đề mẫu** mở đề có sẵn từ ứng dụng.
 - **Đã đối chiếu · Dùng SVG trong bài làm** mới chọn bản vector cho bài làm/kết quả.
-  Mọi thay đổi hình làm mất xác nhận kiểm tra câu. Có thể quay về ảnh gốc.
+  Có thể quay về ảnh gốc.
 - Ảnh nguồn, geometry JSON, SVG và trạng thái lựa chọn đều được giữ khi xuất JSON.
 - Bản thử hỗ trợ sơ đồ hình học bằng đoạn thẳng/ellipse, kể cả hình chiếu nón.
   Chưa có cung tùy ý, ký hiệu góc, nét cong tổng quát hay công thức LaTeX trong nhãn.

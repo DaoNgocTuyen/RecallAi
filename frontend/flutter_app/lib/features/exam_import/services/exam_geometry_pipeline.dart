@@ -5,7 +5,7 @@ import 'exam_import_api.dart';
 Future<void> rebuildExamFigures(
   ImportedExam exam,
   ExamImportApi api, {
-  required void Function(int completed, int total) onProgress,
+  void Function(int completed, int total)? onProgress,
   bool Function()? shouldContinue,
 }) async {
   final figures = [
@@ -18,7 +18,7 @@ Future<void> rebuildExamFigures(
   ];
   for (var i = 0; i < figures.length; i++) {
     if (shouldContinue != null && !shouldContinue()) return;
-    onProgress(i, figures.length);
+    onProgress?.call(i, figures.length);
     final figure = figures[i];
     try {
       final result = await api.rebuildGeometry(
@@ -39,5 +39,5 @@ Future<void> rebuildExamFigures(
           'Chưa dựng được SVG cho hình này. Giữ ảnh gốc để đối chiếu và bấm thử lại.';
     }
   }
-  onProgress(figures.length, figures.length);
+  onProgress?.call(figures.length, figures.length);
 }

@@ -38,7 +38,7 @@ try {
   for (const [name, width, height] of [['desktop', 1440, 1000], ['mobile', 390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     page.on('pageerror', error => errors.push({ name, message: error.message }));
-    await page.goto(`${base}/#/exam-import`);
+    await page.goto(`${base}/#/demo/exam-import`);
     await enable(page);
     await page.screenshot({ path: path.join(output, `${name}-upload.png`), fullPage: true });
     await click(page, 'Thử đề mẫu có công thức, bảng và hình');

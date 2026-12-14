@@ -74,13 +74,12 @@ class ImportedQuestion {
     this.warnings = const [],
   });
   final String id;
-  String answerSource;
+  final String answerSource;
   final int number, page;
   final List<ExamBlock> blocks;
   final List<ImportedChoice> choices;
   final List<String> warnings;
-  String? correctChoiceId;
-  bool included = true, reviewed = false;
+  final String? correctChoiceId;
   factory ImportedQuestion.fromJson(Map<String, dynamic> json) =>
       ImportedQuestion(
         id: json['id'] as String,
@@ -105,8 +104,6 @@ class ImportedQuestion {
     'choices': choices.map((c) => c.toJson()).toList(),
     'correct_choice_id': correctChoiceId,
     'answer_source': answerSource,
-    'reviewed': reviewed,
-    'included': included,
     'warnings': warnings,
   };
 }
@@ -119,10 +116,18 @@ class ImportedExam {
     this.warnings = const [],
     this.engine = 'datalab',
   });
-  String title;
+  final String title;
   final String sourceName, engine;
   final List<ImportedQuestion> questions;
   final List<String> warnings;
+
+  bool get hasFigures => questions.any(
+    (question) =>
+        question.blocks.any((block) => block.type == 'image') ||
+        question.choices.any(
+          (choice) => choice.blocks.any((block) => block.type == 'image'),
+        ),
+  );
   factory ImportedExam.fromJson(Map<String, dynamic> json) => ImportedExam(
     title: json['title'] as String,
     sourceName: json['source_name'] as String,

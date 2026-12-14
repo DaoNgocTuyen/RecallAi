@@ -50,10 +50,12 @@ try {
     await click(page,'Chọn PDF / ảnh');
     await (await chooser).setFiles(source);
     await click(page,'Đọc đề bằng Datalab');
-    // Extraction now triggers reconstruction automatically.
+    await page.getByText('Bắt đầu làm 1 câu',{exact:true}).waitFor();
+    if(rebuildCalls!==0) throw new Error('SVG reconstruction must wait for the user');
+    await click(page,'Dựng SVG cho hình');
     await page.screenshot({path:path.join(output,`geometry-${name}-progress.png`)});
     await page.getByText('Nhận diện lại hình',{exact:true}).waitFor();
-    if(rebuildCalls!==1) throw new Error(`Expected one automatic reconstruction, got ${rebuildCalls}`);
+    if(rebuildCalls!==1) throw new Error(`Expected one reconstruction, got ${rebuildCalls}`);
     if(name==='desktop') await click(page,'Nhận diện lại hình',false);
     await page.screenshot({path:path.join(output,`geometry-${name}-compare.png`)});
     if(name==='mobile') {
@@ -64,7 +66,6 @@ try {
       await page.screenshot({path:path.join(output,'geometry-mobile-controls.png')});
     }
     await click(page,'Đã đối chiếu · Dùng SVG trong bài làm');
-    await click(page,'Xác nhận đã kiểm tra');
     await click(page,'Bắt đầu làm 1 câu');
     await page.mouse.move(width*.75,300);
     await page.mouse.wheel(0,-20000);

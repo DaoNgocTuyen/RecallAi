@@ -2,7 +2,19 @@ part of '../teacher_screen.dart';
 
 // UI and actions for this feature; navigation state is owned by the screen.
 extension _TeacherAiQuestionGeneratorPageView on _TeacherScreenState {
-  Widget _generate(DemoStore s) => VStack([
+  Widget _generate(DemoStore s) {
+    if (s.isDemo) return _generateDemo(s);
+    return EmptyPanel(
+      'Chưa có nguồn học liệu',
+      'Bạn có thể nhập đề có sẵn từ PDF hoặc ảnh để xem các câu hỏi.',
+      action: RecallButton(
+        'Nhập đề từ PDF / ảnh',
+        onPressed: () => go(context, '/exam-import'),
+      ),
+    );
+  }
+
+  Widget _generateDemo(DemoStore s) => VStack([
     const Muted(
       'Câu hỏi AI gợi ý cần được giáo viên kiểm tra trước khi đưa vào bài kiểm tra.',
     ),

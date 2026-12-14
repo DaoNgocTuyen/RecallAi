@@ -95,8 +95,30 @@ class _AuthScreenState extends State<AuthScreen> {
   void _finishSignIn(AuthSession session) {
     final store = DemoScope.of(context);
     store.authSession = session;
-    store.name = session.fullName;
-    Navigator.of(context).pushNamedAndRemoveUntil('/role', (_) => false);
+    store.demoEnabled = false;
+    final workspace = session.workspace;
+    store.update();
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      workspace == null ? '/role' : '/${workspace.name}/dashboard',
+      (_) => false,
+    );
+  }
+
+  Future<void> _saveWorkspace() async {
+    final store = DemoScope.of(context);
+    final session = store.authSession;
+    if (session == null) {
+      store.setRole(teacher);
+      go(context, teacher ? '/teacher/dashboard' : '/student/dashboard');
+      return;
+    }
+    await submitAuth(() async {
+      final selected = await widget.authApi.selectWorkspace(
+        session,
+        teacher ? AccountWorkspace.teacher : AccountWorkspace.student,
+      );
+      return () => _finishSignIn(session.withWorkspace(selected));
+    }, validateForm: false);
   }
 
   Future<void> submitAuth(

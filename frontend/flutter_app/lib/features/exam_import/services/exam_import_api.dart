@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/imported_exam.dart';
 
@@ -31,14 +30,20 @@ class ExamImportApi {
     return uri;
   }
 
-  Future<bool> configured() async {
+  Future<({bool datalab, bool geometry})> status() async {
     final connection = client ?? http.Client();
     try {
       final response = await connection
           .get(_uri('status'))
           .timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return false;
-      return (jsonDecode(response.body) as Map)['configured'] == true;
+      if (response.statusCode != 200) {
+        throw const ExamImportFailure('Không kiểm tra được trạng thái backend.');
+      }
+      final status = jsonDecode(response.body) as Map<String, dynamic>;
+      return (
+        datalab: status['configured'] == true,
+        geometry: status['geometry_configured'] == true,
+      );
     } on ExamImportFailure {
       rethrow;
     } catch (_) {
@@ -50,13 +55,17 @@ class ExamImportApi {
     }
   }
 
-  Future<ImportedExam> extract(String name, Uint8List bytes) async {
+  Future<ImportedExam> extract(
+    String name,
+    Stream<List<int>> content,
+    int length,
+  ) async {
     final connection = client ?? http.Client();
     try {
       final request = http.MultipartRequest(
         'POST',
         _uri('extract'),
-      )..files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+      )..files.add(http.MultipartFile('file', content, length, filename: name));
       final response = await (() async {
         final streamed = await connection.send(request);
         return http.Response.fromStream(streamed);
@@ -85,23 +94,17 @@ class ExamImportApi {
     }
   }
 
-  Future<Map<String, dynamic>> rebuildGeometry(String image, String context) =>
-      _geometryPost('rebuild', {'image': image, 'context': context});
-
-  Future<Map<String, dynamic>> renderGeometry(Map<String, dynamic> spec) =>
-      _geometryPost('render', spec);
-
-  Future<Map<String, dynamic>> _geometryPost(
-    String action,
-    Map<String, dynamic> body,
+  Future<Map<String, dynamic>> rebuildGeometry(
+    String image,
+    String context,
   ) async {
     final connection = client ?? http.Client();
     try {
       final response = await connection
           .post(
-            _uri('geometry/$action'),
+            _uri('geometry/rebuild'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
+            body: jsonEncode({'image': image, 'context': context}),
           )
           .timeout(const Duration(seconds: 120));
       final result =
@@ -109,7 +112,7 @@ class ExamImportApi {
       if (response.statusCode >= 400) {
         throw ExamImportFailure(
           _errors[result['detail']] ??
-              'Dữ liệu hình chưa hợp lệ. Kiểm tra lại các điểm và đường.',
+              'Chưa dựng được SVG. Bạn có thể dùng ảnh gốc.',
         );
       }
       return result;
@@ -136,7 +139,7 @@ class ExamImportApi {
     'geometry_unsupported':
         'Chưa nhận diện chắc chắn cấu trúc hình này. Giữ ảnh gốc và thử hình rõ hơn.',
     'geometry_invalid_result':
-        'Dữ liệu hình có quan hệ không hợp lệ. Giữ ảnh gốc hoặc sửa dữ liệu hình.',
+        'Chưa dựng được SVG từ hình này. Bạn có thể dùng ảnh gốc.',
     'geometry_unavailable':
         'Chưa kết nối được model dựng hình. Hãy thử lại sau.',
     'geometry_timeout': 'Dựng hình quá lâu. Hãy thử lại.',

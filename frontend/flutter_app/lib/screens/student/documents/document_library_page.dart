@@ -3,6 +3,16 @@ part of '../student_screen.dart';
 // UI and actions for this feature; navigation state is owned by the screen.
 extension _StudentDocumentLibraryPageView on _StudentScreenState {
   Widget _documents(DemoStore s) {
+    if (!s.isDemo && s.documents.isEmpty) {
+      return EmptyPanel(
+        'Chưa có tài liệu',
+        'Bạn có thể nhập PDF hoặc ảnh đề thi để làm bài trong phiên này.',
+        action: RecallButton(
+          'Nhập đề từ PDF / ảnh',
+          onPressed: () => go(context, '/exam-import'),
+        ),
+      );
+    }
     var docs = s.documents
         .where(
           (d) =>

@@ -50,7 +50,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final exam = ImportedExam.fromJson(sample);
         exam.questions.removeRange(1, exam.questions.length);
-        final question = exam.questions.first..reviewed = true;
+        final question = exam.questions.first;
         final block = question.blocks.firstWhere((b) => b.type == 'image');
         final original = block.data;
         final client = MockClient((request) async {
@@ -87,14 +87,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tap(tester, 'Dựng lại hình bằng AI');
+        expect(find.text('Bắt đầu làm 1 câu'), findsOneWidget);
+        expect(find.text('Hình dựng lại · SVG'), findsNothing);
+        await tap(tester, 'Dựng SVG cho hình');
         expect(find.text('Hình dựng lại · SVG'), findsOneWidget);
         expect(block.useRebuilt, isFalse);
         expect(block.data, original);
-        expect(question.reviewed, isFalse);
         await tap(tester, 'Đã đối chiếu · Dùng SVG trong bài làm');
         expect(block.useRebuilt, isTrue);
-        await tap(tester, 'Xác nhận đã kiểm tra');
         await tap(tester, 'Bắt đầu làm 1 câu');
         expect(find.text('Ảnh gốc'), findsNothing);
         final content = find.byType(ExamContent).first;
@@ -153,7 +153,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tap(tester, 'Dựng lại hình bằng AI');
+    await tap(tester, 'Dựng SVG cho hình');
     expect(find.textContaining('Chưa nhận diện chắc chắn'), findsOneWidget);
     expect(block.data, original);
     expect(block.rebuiltSvg, isEmpty);

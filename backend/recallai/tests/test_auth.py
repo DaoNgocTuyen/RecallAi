@@ -31,7 +31,7 @@ def test_login_uses_verified_identity_and_creates_profile():
     commits = []
     db = SimpleNamespace(
         execute=statements.append,
-        get=lambda *_: SimpleNamespace(full_name="Saved Name"),
+        get=lambda *_: SimpleNamespace(full_name="Saved Name", workspace_selected_at=None),
         commit=lambda: commits.append(True),
     )
     app = create_app(Settings())
@@ -49,6 +49,7 @@ def test_login_uses_verified_identity_and_creates_profile():
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["full_name"] == "Saved Name"
+    assert response.json()["workspace"] is None
     assert str(statements[0].compile().params["id"]) == user_id
     assert commits == [True]
 
@@ -78,7 +79,11 @@ def test_google_login_exchanges_token_and_uses_verified_profile():
     statements = []
     db = SimpleNamespace(
         execute=statements.append,
-        get=lambda *_: SimpleNamespace(full_name="Google Student"),
+        get=lambda *_: SimpleNamespace(
+            full_name="Google Student",
+            preferred_workspace="teacher",
+            workspace_selected_at=True,
+        ),
         commit=lambda: None,
     )
     app = create_app(Settings(google_web_client_id=client_id))
@@ -98,9 +103,61 @@ def test_google_login_exchanges_token_and_uses_verified_profile():
     assert login.status_code == 200
     assert login.headers["Cache-Control"] == "no-store"
     assert login.json()["user_id"] == user_id
+    assert login.json()["workspace"] == "teacher"
     insert_values = statements[0].compile().params
     assert str(insert_values["id"]) == user_id
     assert insert_values["full_name"] == "Google Student"
+
+
+def test_workspace_is_saved_once_for_the_verified_account():
+    user_id = "d7916f0d-ab9c-4b53-8b9f-6aea0f32fa94"
+    saved = None
+    commits = []
+
+    def provider(request):
+        assert request.method == "GET"
+        assert request.url.path == "/auth/v1/user"
+        if request.headers["Authorization"] != "Bearer valid-token":
+            return httpx.Response(401)
+        return httpx.Response(200, json={"id": user_id})
+
+    def scalar(statement):
+        nonlocal saved
+        compiled = statement.compile()
+        assert user_id in [str(value) for value in compiled.params.values()]
+        if statement.is_update:
+            assert "workspace_selected_at IS NULL" in str(compiled)
+            if saved is None:
+                saved = compiled.params["preferred_workspace"]
+                return saved
+            return None
+        return saved
+
+    db = SimpleNamespace(scalar=scalar, commit=lambda: commits.append(True))
+    app = create_app(Settings())
+    app.dependency_overrides[get_db_session] = lambda: db
+    with httpx.Client(
+        base_url="https://example.com/auth/v1/",
+        transport=httpx.MockTransport(provider),
+    ) as upstream, TestClient(app) as client:
+        app.dependency_overrides[get_auth] = lambda: SupabaseAuth(upstream)
+        path = "/api/v1/auth/workspace"
+        assert client.post(path, json={"workspace": "teacher"}).status_code == 401
+        invalid = client.post(
+            path,
+            headers={"Authorization": "Bearer invalid-token"},
+            json={"workspace": "teacher"},
+        )
+        assert invalid.status_code == 401
+        assert saved is None
+        headers = {"Authorization": "Bearer valid-token"}
+        first = client.post(path, headers=headers, json={"workspace": "teacher"})
+        retry = client.post(path, headers=headers, json={"workspace": "student"})
+
+    assert first.status_code == retry.status_code == 200
+    assert first.json() == retry.json() == {"workspace": "teacher"}
+    assert first.headers["Cache-Control"] == "no-store"
+    assert commits == [True, True]
 
 
 def test_google_config_requires_a_web_client_id():

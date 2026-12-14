@@ -65,10 +65,12 @@ extension _TeacherQuestionEditorPageView on _TeacherScreenState {
             const SectionTitle('Thông tin nguồn'),
             Text(q.id),
             Text(q.topic),
-            Text('Cơ sở dữ liệu.pdf · Trang ${q.page}'),
-            const Muted(
-              'Nội dung PDF minh họa; cần kiểm chứng với nguồn thật.',
-            ),
+            if (s.isDemo) ...[
+              Text('Cơ sở dữ liệu.pdf · Trang ${q.page}'),
+              const Muted(
+                'Nội dung PDF minh họa; cần kiểm chứng với nguồn thật.',
+              ),
+            ],
             const Text(
               'Chỉnh bản nháp không thay đổi phiên bản bài kiểm tra đã giao.',
             ),

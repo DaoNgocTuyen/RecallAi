@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+enum AccountWorkspace { student, teacher }
+
 class AuthSession {
-  const AuthSession._(this.accessToken, this.email, this.fullName);
+  const AuthSession._(this.accessToken, this.email, this.fullName, this.workspace);
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final token = json['access_token'];
@@ -15,11 +17,27 @@ class AuthSession {
     if (token is! String || email is! String || name is! String) {
       throw const AuthFailure('auth_unavailable');
     }
-    return AuthSession._(token, email, name);
+    final workspace = json['workspace'];
+    return AuthSession._(
+      token,
+      email,
+      name,
+      workspace == null ? null : _parseWorkspace(workspace),
+    );
   }
 
   final String accessToken, email, fullName;
+  final AccountWorkspace? workspace;
+
+  AuthSession withWorkspace(AccountWorkspace value) =>
+      AuthSession._(accessToken, email, fullName, value);
 }
+
+AccountWorkspace _parseWorkspace(Object? value) => switch (value) {
+  'student' => AccountWorkspace.student,
+  'teacher' => AccountWorkspace.teacher,
+  _ => throw const AuthFailure('auth_unavailable'),
+};
 
 class AuthFailure implements Exception {
   const AuthFailure(this.code);
@@ -27,6 +45,7 @@ class AuthFailure implements Exception {
   final String code;
 
   String get message => switch (code) {
+    'invalid_session' => 'Phiên đã hết hạn. Vui lòng đăng nhập lại.',
     'invalid_credentials' => 'Email hoặc mật khẩu không đúng.',
     'email_not_confirmed' => 'Hãy xác nhận email trước khi đăng nhập.',
     'weak_password' => 'Mật khẩu chưa đáp ứng yêu cầu bảo mật.',
@@ -107,6 +126,18 @@ class AuthApi {
     return session is Map<String, dynamic> ? AuthSession.fromJson(session) : null;
   }
 
+  Future<AccountWorkspace> selectWorkspace(
+    AuthSession session,
+    AccountWorkspace workspace,
+  ) async {
+    final result = await _request(
+      'workspace',
+      {'workspace': workspace.name},
+      session.accessToken,
+    );
+    return _parseWorkspace(result['workspace']);
+  }
+
   Future<void> requestRecovery(String email) async {
     await _request('forgot-password', {'email': email});
   }
@@ -130,6 +161,7 @@ class AuthApi {
   Future<Map<String, dynamic>> _request(
     String path, [
     Map<String, String>? body,
+    String? accessToken,
   ]) async {
     if (baseUrl.isEmpty) throw const AuthFailure('api_not_configured');
     final uri = Uri.tryParse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/v1/auth/$path');
@@ -142,7 +174,10 @@ class AuthApi {
           ? (client?.get ?? http.get)(uri)
           : (client?.post ?? http.post)(
               uri,
-              headers: {'Content-Type': 'application/json'},
+              headers: {
+                'Content-Type': 'application/json',
+                if (accessToken != null) 'Authorization': 'Bearer $accessToken',
+              },
               body: jsonEncode(body),
             );
       final response = await request.timeout(const Duration(seconds: 15));

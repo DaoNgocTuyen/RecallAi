@@ -16,11 +16,10 @@ class SettingsScreen extends StatelessWidget {
       active: s.teacher ? 7 : 8,
       child: VStack([
         const AccountSettingsCard(),
-        const LearningPreferencesCard(),
+        if (s.isDemo) const LearningPreferencesCard(),
         const RoleNavigationCard(),
-        const Muted(
-          'Bản chuyển giao giao diện Figma. Các dữ liệu và thao tác hiện chạy cục bộ, chưa kết nối API.',
-        ),
+        if (s.isDemo)
+          const Muted('Bạn đang xem giao diện mẫu.', small: true),
       ]),
     );
   }

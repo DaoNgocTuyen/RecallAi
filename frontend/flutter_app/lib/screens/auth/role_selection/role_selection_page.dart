@@ -79,23 +79,30 @@ extension _AuthRoleSelectionPageView on _AuthScreenState {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: VStack([
-                  RecallButton(
-                    'Tiếp tục →',
-                    fullWidth: true,
-                    onPressed: () {
-                      DemoScope.of(context).setRole(teacher);
-                      go(
-                        context,
-                        teacher ? '/teacher/dashboard' : '/student/dashboard',
-                      );
-                    },
-                  ),
-                  const Center(
-                    child: Muted(
-                      'Bạn có thể thay đổi vai trò trong Cài đặt.',
-                      small: true,
+                  if (authError != null)
+                    Text(
+                      authError!,
+                      style: const TextStyle(color: RecallColors.error),
                     ),
+                  RecallButton(
+                    submitting ? 'Đang lưu…' : 'Tiếp tục →',
+                    fullWidth: true,
+                    onPressed: submitting ? null : _saveWorkspace,
                   ),
+                  if (DemoScope.of(context).authSession != null) ...[
+                    const Center(
+                      child: Muted(
+                        'Vai trò được lưu cố định cho tài khoản sau khi bạn tiếp tục.',
+                        small: true,
+                      ),
+                    ),
+                    Center(
+                      child: TextButton(
+                        onPressed: submitting ? null : () => signOut(context),
+                        child: const Text('Đăng xuất'),
+                      ),
+                    ),
+                  ],
                 ], gap: 12),
               ),
             ),

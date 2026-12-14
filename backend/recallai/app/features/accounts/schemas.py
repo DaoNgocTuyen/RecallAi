@@ -1,9 +1,10 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
 
 NewPassword = Annotated[SecretStr, Field(min_length=6, max_length=128)]
+Workspace = Literal["student", "teacher"]
 
 
 class EmailRequest(BaseModel):
@@ -38,6 +39,11 @@ class AuthSession(BaseModel):
     user_id: UUID
     email: EmailStr
     full_name: str
+    workspace: Workspace | None = None
+
+
+class WorkspaceSelection(BaseModel):
+    workspace: Workspace
 
 
 class RegisterResult(BaseModel):

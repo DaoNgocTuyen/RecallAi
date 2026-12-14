@@ -21,7 +21,7 @@ Hướng dẫn và danh sách màn hình: [frontend/flutter_app/README.md](front
 
 ## Module nhập đề PDF / ảnh
 
-Đã có luồng Datalab → JSON → xem/sửa/xác nhận → làm bài trắc nghiệm.
+Đã có luồng Datalab → xem danh sách câu hỏi → làm bài trắc nghiệm.
 Frontend nằm riêng tại `frontend/flutter_app/lib/features/exam_import/`, backend
 tại `backend/recallai/app/features/exam_import/`. Route `/exam-import`.
 Xem [hướng dẫn chạy, cấu trúc file và giới hạn bản thử nghiệm](docs/EXAM_IMPORT.md).

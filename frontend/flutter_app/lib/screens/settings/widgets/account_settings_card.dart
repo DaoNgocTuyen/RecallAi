@@ -10,19 +10,25 @@ class AccountSettingsCard extends StatelessWidget {
     return RecallCard(
       child: VStack([
         const SectionTitle('Thông tin tài khoản'),
-        RecallField('Họ và tên', initial: s.name, onChanged: (v) => s.name = v),
+        RecallField(
+          'Họ và tên',
+          initial: s.name,
+          readOnly: !s.isDemo,
+          onChanged: s.isDemo ? (v) => s.name = v : null,
+        ),
         RecallField(
           'Email',
           initial: s.authSession?.email ?? 'minh.anh@recallai.vn',
           readOnly: true,
         ),
-        RecallButton(
-          'Lưu thay đổi',
-          onPressed: () {
-            s.update();
-            feedback(context, 'Đã cập nhật thông tin giao diện mẫu.');
-          },
-        ),
+        if (s.isDemo)
+          RecallButton(
+            'Lưu thay đổi',
+            onPressed: () {
+              s.update();
+              feedback(context, 'Đã cập nhật thông tin giao diện mẫu.');
+            },
+          ),
       ]),
     );
   }

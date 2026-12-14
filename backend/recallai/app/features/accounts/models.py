@@ -35,6 +35,7 @@ class User(Base):
     preferred_workspace: Mapped[str] = mapped_column(
         sa.Text, server_default=sa.text("'student'")
     )
+    workspace_selected_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

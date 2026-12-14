@@ -173,16 +173,18 @@ class AppShell extends StatelessWidget {
                     ),
                     child: VStack([
                       Text(
-                        teacher ? 'Nguyễn Văn A' : store.name,
+                        store.isDemo && teacher ? 'Nguyễn Văn A' : store.name,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Muted(
-                        teacher
-                            ? 'Giáo viên · Cộng tác giảng dạy'
-                            : 'Dữ liệu mẫu',
+                        store.isDemo
+                            ? 'Dữ liệu mẫu'
+                            : teacher
+                            ? 'Giáo viên'
+                            : 'Sinh viên',
                         small: true,
                       ),
                     ], gap: 8),
@@ -301,7 +303,7 @@ class AppShell extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (desktop)
+                          if (desktop && store.isDemo)
                             SizedBox(
                               width: 340,
                               child: InkWell(
@@ -336,12 +338,14 @@ class AppShell extends StatelessWidget {
                             onPressed: () => recallDialog(
                               context,
                               'Thông báo',
-                              const VStack([
-                                Pill('24 thẻ cần ôn hôm nay'),
-                                Text(
-                                  'Giáo viên nhắc ôn SQL JOIN trước bài kiểm tra.',
-                                ),
-                              ]),
+                              store.isDemo
+                                  ? const VStack([
+                                      Pill('24 thẻ cần ôn hôm nay'),
+                                      Text(
+                                        'Giáo viên nhắc ôn SQL JOIN trước bài kiểm tra.',
+                                      ),
+                                    ])
+                                  : const Muted('Chưa có thông báo.'),
                             ),
                             icon: FigmaImage(
                               'imgBiuTngBell',
@@ -349,48 +353,7 @@ class AppShell extends StatelessWidget {
                               width: teacher ? 24 : 20,
                             ),
                           ),
-                          PopupMenuButton<String>(
-                            tooltip: 'Tài khoản',
-                            onSelected: (v) {
-                              if (v == 'teacher' || v == 'student') {
-                                store.setRole(v == 'teacher');
-                                go(context, '/$v/dashboard');
-                              } else if (v == '/login') {
-                                signOut(context);
-                              } else {
-                                go(context, v);
-                              }
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: '/settings',
-                                child: Text('Cài đặt tài khoản'),
-                              ),
-                              PopupMenuItem(
-                                value: 'student',
-                                child: Text('Giao diện sinh viên'),
-                              ),
-                              PopupMenuItem(
-                                value: 'teacher',
-                                child: Text('Giao diện giáo viên'),
-                              ),
-                              PopupMenuItem(
-                                value: '/login',
-                                child: Text('Đăng xuất'),
-                              ),
-                            ],
-                            child: CircleAvatar(
-                              radius: 20,
-                              backgroundColor: RecallColors.mint,
-                              child: Text(
-                                teacher ? 'NA' : 'MA',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: RecallColors.ink,
-                                ),
-                              ),
-                            ),
-                          ),
+                          _AccountMenu(store: store, teacher: teacher),
                         ],
                       ),
                     ),
@@ -434,7 +397,7 @@ class AppShell extends StatelessWidget {
     'Tìm trong không gian học tập',
     VStack([
       const RecallField('Từ khóa', hint: 'Tìm tài liệu, bộ thẻ…'),
-      for (final (label, route) in [
+      for (final (label, route) in const [
         ('Cơ sở dữ liệu.pdf', '/student/pdf'),
         ('Thuật ngữ Cơ sở dữ liệu', '/student/decks'),
         ('Kiểm tra chương 2 – SQL', '/student/classes'),
@@ -450,4 +413,175 @@ class AppShell extends StatelessWidget {
         ),
     ]),
   );
+}
+
+enum _AccountAction { settings, student, teacher, signOut }
+
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu({required this.store, required this.teacher});
+
+  final DemoStore store;
+  final bool teacher;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (store.authSession?.fullName ??
+            (teacher ? 'Nguyễn Văn A' : store.name))
+        .trim();
+    final words = name.split(RegExp(r'\s+'));
+    final initials = words
+        .skip(words.length > 2 ? words.length - 2 : 0)
+        .where((word) => word.isNotEmpty)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+    final textTheme = Theme.of(context).textTheme;
+    final avatar = CircleAvatar(
+      radius: 18,
+      backgroundColor: RecallColors.mint,
+      foregroundColor: RecallColors.green,
+      child: initials.isEmpty
+          ? const Icon(Icons.person_outline, size: 20)
+          : Text(
+              initials,
+              style: textTheme.labelLarge?.copyWith(color: RecallColors.green),
+            ),
+    );
+
+    return PopupMenuButton<_AccountAction>(
+      tooltip: 'Tài khoản',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
+      constraints: const BoxConstraints(minWidth: 256, maxWidth: 280),
+      menuPadding: const EdgeInsets.all(8),
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shadowColor: RecallColors.ink.withValues(alpha: .18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: RecallColors.border),
+      ),
+      onSelected: (action) {
+        switch (action) {
+          case _AccountAction.settings:
+            go(context, '/settings');
+          case _AccountAction.student:
+            store.setRole(false);
+            go(context, '/student/dashboard');
+          case _AccountAction.teacher:
+            store.setRole(true);
+            go(context, '/teacher/dashboard');
+          case _AccountAction.signOut:
+            signOut(context);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<_AccountAction>(
+          enabled: false,
+          padding: EdgeInsets.zero,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: RecallColors.background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                avatar,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: VStack([
+                    Text(
+                      name.isEmpty ? 'Tài khoản' : name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelLarge,
+                    ),
+                    Muted(teacher ? 'Giáo viên' : 'Sinh viên', small: true),
+                  ], gap: 2),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const PopupMenuDivider(height: 12),
+        _item(
+          _AccountAction.settings,
+          Icons.settings_outlined,
+          'Cài đặt tài khoản',
+        ),
+        if (store.authSession == null) ...[
+          _item(
+            _AccountAction.student,
+            Icons.school_outlined,
+            'Giao diện sinh viên',
+            selected: !teacher,
+          ),
+          _item(
+            _AccountAction.teacher,
+            Icons.co_present_outlined,
+            'Giao diện giáo viên',
+            selected: teacher,
+          ),
+        ],
+        const PopupMenuDivider(height: 12),
+        _item(
+          _AccountAction.signOut,
+          Icons.logout_rounded,
+          'Đăng xuất',
+          color: const Color(0xFF9F3939),
+        ),
+      ],
+      child: SizedBox.square(dimension: 48, child: Center(child: avatar)),
+    );
+  }
+
+  PopupMenuItem<_AccountAction> _item(
+    _AccountAction action,
+    IconData icon,
+    String label, {
+    bool selected = false,
+    Color color = RecallColors.ink,
+  }) {
+    return PopupMenuItem(
+      value: action,
+      padding: EdgeInsets.zero,
+      child: Semantics(
+        selected: selected,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? RecallColors.mint : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: selected ? RecallColors.green : color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.check_rounded,
+                  size: 18,
+                  color: RecallColors.green,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -113,15 +113,16 @@ extension _TeacherAssignExamPageView on _TeacherScreenState {
                     go(context, '/teacher/quizzes');
                   },
                 ),
-                RecallButton(
-                  'Xem với sinh viên',
-                  outlined: true,
-                  onPressed: () {
-                    Navigator.pop(context);
-                    s.setRole(false);
-                    go(context, '/student/classes');
-                  },
-                ),
+                if (s.authSession == null)
+                  RecallButton(
+                    'Xem với sinh viên',
+                    outlined: true,
+                    onPressed: () {
+                      Navigator.pop(context);
+                      s.setRole(false);
+                      go(context, '/student/classes');
+                    },
+                  ),
               ],
             );
           },

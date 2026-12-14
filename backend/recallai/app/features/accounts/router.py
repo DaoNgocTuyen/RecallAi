@@ -1,6 +1,8 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db_session
@@ -13,8 +15,9 @@ from app.features.accounts.schemas import (
     RegisterRequest,
     RegisterResult,
     ResetPasswordRequest,
+    WorkspaceSelection,
 )
-from app.features.accounts.service import create_session
+from app.features.accounts.service import create_session, select_workspace
 from app.integrations.supabase_auth import AuthProviderError, SupabaseAuth
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -29,6 +32,7 @@ def get_auth(request: Request) -> SupabaseAuth:
 
 Auth = Annotated[SupabaseAuth, Depends(get_auth)]
 Database = Annotated[Session, Depends(get_db_session)]
+Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
 
 
 def google_client_id(request: Request, auth: Auth) -> str:
@@ -66,6 +70,30 @@ def login(body: LoginRequest, auth: Auth, db: Database, response: Response) -> A
         raise auth_error(error, "invalid_credentials") from None
     response.headers["Cache-Control"] = "no-store"
     return create_session(payload, db)
+
+
+@router.post("/workspace")
+def choose_workspace(
+    body: WorkspaceSelection,
+    credentials: Bearer,
+    auth: Auth,
+    db: Database,
+    response: Response,
+) -> WorkspaceSelection:
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="invalid_session")
+    try:
+        user = auth.request("GET", "user", access_token=credentials.credentials)
+    except AuthProviderError as error:
+        if error.status in {401, 403}:
+            raise HTTPException(status_code=401, detail="invalid_session") from None
+        raise auth_error(error, "invalid_session") from None
+    try:
+        user_id = UUID(user["id"])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise HTTPException(status_code=502, detail="invalid_auth_response") from None
+    response.headers["Cache-Control"] = "no-store"
+    return select_workspace(db, user_id, body.workspace)
 
 
 @router.get("/google/config")

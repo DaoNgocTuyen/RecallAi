@@ -126,7 +126,7 @@ extension _AuthCredentialsFormView on _AuthScreenState {
           ),
           Center(
             child: TextButton(
-              onPressed: submitting ? null : () => go(context, '/student/dashboard'),
+              onPressed: submitting ? null : () => go(context, '/demo'),
               child: const Text('Xem giao diện mẫu'),
             ),
           ),

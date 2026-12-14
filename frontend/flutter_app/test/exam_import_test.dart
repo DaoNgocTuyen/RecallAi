@@ -70,24 +70,23 @@ void main() {
       expect(find.byType(ExamContent), findsWidgets);
       expect(find.byType(Image), findsWidgets);
       expect(find.text('Bắt đầu làm 3 câu'), findsOneWidget);
+      for (var number = 1; number <= 3; number++) {
+        expect(find.text('Câu $number'), findsOneWidget);
+      }
+      expect(find.textContaining('· Trang '), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.text('Sửa câu 1'), findsNothing);
+      expect(find.text('Đáp án: A'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
   testWidgets(
-    'review is required; answer navigation and unkeyed scoring stay correct',
+    'starts without reviewing questions and keeps unkeyed scoring correct',
     (tester) async {
       final exam = fixture();
       await mount(tester, const Size(1440, 1000), exam: exam);
-      await tap(tester, 'Bắt đầu làm 3 câu');
-      expect(find.text('Nộp bài'), findsNothing);
-      for (final q in exam.questions.skip(1)) {
-        q.reviewed = true;
-      }
-      // Confirm the remaining question using the real review control.
-      final chip = find.byType(FilterChip).first;
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
+      expect(find.text('Xác nhận đã kiểm tra'), findsNothing);
       await tap(tester, 'Bắt đầu làm 3 câu');
       await tap(tester, '5');
       await tap(tester, 'Câu tiếp theo');
@@ -106,38 +105,19 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('cancel editor preserves original question and key', (
+  testWidgets('phone preview keeps secondary actions in the exam menu', (
     tester,
   ) async {
-    final exam = fixture();
-    await mount(tester, const Size(1440, 1000), exam: exam);
-    final before = jsonEncode(exam.questions.first.toJson());
-    await tap(tester, 'Sửa câu 1');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'Nội dung chưa lưu',
-    );
-    await tap(tester, 'Hủy');
-    expect(jsonEncode(exam.questions.first.toJson()), before);
+    await mount(tester, const Size(390, 844), exam: fixture());
+    final menu = find.byTooltip('Tùy chọn đề');
+    expect(find.text('Xem JSON'), findsNothing);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập đề khác'), findsOneWidget);
+    await tap(tester, 'Xem JSON');
+    expect(find.text('JSON của đề'), findsOneWidget);
+    expect(find.text('Sao chép JSON'), findsOneWidget);
   });
-  testWidgets(
-    'saved answer correction is reviewed and records user provenance',
-    (tester) async {
-      final exam = fixture();
-      await mount(tester, const Size(1440, 1000), exam: exam);
-      await tap(tester, 'Sửa câu 1');
-      final dropdown = find.byType(DropdownButtonFormField<String>);
-      await tester.ensureVisible(dropdown);
-      await tester.tap(dropdown);
-      await tester.pumpAndSettle();
-      await tap(tester, 'B');
-      await tap(tester, 'Lưu và xác nhận câu');
-      expect(exam.questions.first.correctChoiceId, 'B');
-      expect(exam.questions.first.answerSource, 'user_confirmed');
-      expect(exam.questions.first.reviewed, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
   test(
     'API sends multipart and reports provider limits without raw error',
     () async {
@@ -147,6 +127,7 @@ void main() {
           startsWith('multipart/form-data'),
         );
         expect(request.url.path, '/api/v1/exam-import/extract');
+        expect(request.bodyBytes, containsAllInOrder([1, 2]));
         return http.Response('{"detail":"datalab_limit"}', 429);
       });
       addTearDown(client.close);
@@ -155,7 +136,7 @@ void main() {
         client: client,
       );
       await expectLater(
-        api.extract('de.png', Uint8List.fromList([1, 2])),
+        api.extract('de.png', Stream.value([1, 2]), 2),
         throwsA(
           isA<ExamImportFailure>().having(
             (e) => e.message,

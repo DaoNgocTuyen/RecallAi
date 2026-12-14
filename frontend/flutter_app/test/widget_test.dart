@@ -68,6 +68,40 @@ void main() {
       );
     }
   }
+  testWidgets('PDF source cards share the same width on mobile', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = DemoStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(
+      RecallApp(initialRoute: '/student/studio', store: store),
+    );
+    await tester.pumpAndSettle();
+
+    final uploadCard = find.byWidgetPredicate(
+      (widget) => widget is RecallCard && widget.color == RecallColors.background,
+    );
+    final selectedCard = find.byWidgetPredicate(
+      (widget) => widget is RecallCard && widget.color == RecallColors.mint,
+    );
+    final uploadRect = tester.getRect(uploadCard);
+    final fileRect = tester.getRect(selectedCard);
+    expect(fileRect.left, uploadRect.left);
+    expect(fileRect.right, uploadRect.right);
+
+    final removeFile = find.byTooltip('Xóa tệp đã chọn');
+    await tester.ensureVisible(removeFile);
+    await tester.tap(removeFile);
+    await tester.pumpAndSettle();
+    expect(store.fileSelected, isFalse);
+    expect(selectedCard, findsNothing);
+    expect(uploadCard, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('mobile toolbar clears status bar and shows one title', (
     tester,
   ) async {
@@ -90,6 +124,88 @@ void main() {
         greaterThanOrEqualTo(32),
       );
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('avatar menu highlights the active role and switches views', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = DemoStore()..name = 'Trần Minh Anh';
+    addTearDown(store.dispose);
+    await tester.pumpWidget(
+      RecallApp(initialRoute: '/student/studio', store: store),
+    );
+    await tester.pumpAndSettle();
+
+    final trigger = find.byTooltip('Tài khoản');
+    final student = find.text('Giao diện sinh viên');
+    final teacher = find.text('Giao diện giáo viên');
+    Finder checkFor(Finder label) => find.descendant(
+      of: find.ancestor(
+        of: label,
+        matching: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+      ),
+      matching: find.byIcon(Icons.check_rounded),
+    );
+
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(find.text(store.name), findsOneWidget);
+    expect(checkFor(student), findsOneWidget);
+    expect(checkFor(teacher), findsNothing);
+    expect(
+      tester.getTopLeft(find.text(store.name)).dy,
+      greaterThan(tester.getBottomRight(trigger).dy),
+    );
+
+    await tester.tap(teacher);
+    await tester.pumpAndSettle();
+    expect(store.teacher, isTrue);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(checkFor(teacher), findsOneWidget);
+    expect(find.text('Cài đặt tài khoản'), findsOneWidget);
+    expect(find.text('Đăng xuất'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('review calendar aligns weekdays on a phone', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const RecallApp(initialRoute: '/student/review'));
+    await tester.pumpAndSettle();
+
+    Finder day(int number) {
+      final date = dateLabel(DateTime(2026, 11, number));
+      return find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            (widget.properties.label?.contains('$date ·') ?? false),
+      );
+    }
+
+    final monday = tester.getRect(day(9));
+    for (var number = 10; number <= 15; number++) {
+      final cell = tester.getRect(day(number));
+      expect(cell.top, closeTo(monday.top, 0.01));
+      expect(cell.width, closeTo(monday.width, 0.01));
+    }
+
+    final month = find.text('Theo tháng');
+    await tester.ensureVisible(month);
+    await tester.tap(month);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(day(1)).dx,
+      closeTo(tester.getCenter(find.text('CN')).dx, 0.01),
+    );
+    expect(tester.getTopLeft(day(2)).dy, greaterThan(tester.getTopLeft(day(1)).dy));
     expect(tester.takeException(), isNull);
   });
 

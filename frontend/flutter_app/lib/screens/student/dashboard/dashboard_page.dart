@@ -10,7 +10,7 @@ extension _StudentDashboardPageView on _StudentScreenState {
 
     _dashboardMetrics(s),
 
-    _dashboardActions(),
+    _dashboardActions(s),
 
     // ── Row 1: Activity chart + Upcoming plan ─────────────────────────────
     // breakpoint=700: chart needs enough horizontal space; stacks on phone
@@ -52,18 +52,26 @@ extension _StudentDashboardPageView on _StudentScreenState {
       RecallCard(
         child: VStack([
           const SectionTitle('Tiếp tục học'),
-          const Text('Cơ sở dữ liệu · Tiến độ 65%'),
-          const LinearProgressIndicator(
-            value: .65,
-            minHeight: 8,
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-            backgroundColor: RecallColors.mint,
-            color: RecallColors.primaryDark,
-          ),
-          RecallButton(
-            'Tiếp tục luyện tập',
-            onPressed: () => go(context, '/student/generator'),
-          ),
+          if (s.isDemo) ...[
+            const Text('Cơ sở dữ liệu · Tiến độ 65%'),
+            const LinearProgressIndicator(
+              value: .65,
+              minHeight: 8,
+              borderRadius: BorderRadius.all(Radius.circular(8)),
+              backgroundColor: RecallColors.mint,
+              color: RecallColors.primaryDark,
+            ),
+            RecallButton(
+              'Tiếp tục luyện tập',
+              onPressed: () => go(context, '/student/generator'),
+            ),
+          ] else ...[
+            const Muted('Chưa có tài liệu để học tiếp.'),
+            RecallButton(
+              'Nhập đề từ PDF / ảnh',
+              onPressed: () => go(context, '/exam-import'),
+            ),
+          ],
         ]),
       ),
       RecallCard(
@@ -129,7 +137,7 @@ extension _StudentDashboardPageView on _StudentScreenState {
     );
   }
 
-  Widget _dashboardActions() => _dashboardRows(
+  Widget _dashboardActions(DemoStore s) => _dashboardRows(
     gap: 16,
     children: [
       RecallButton(
@@ -140,7 +148,10 @@ extension _StudentDashboardPageView on _StudentScreenState {
       RecallButton(
         'Tạo bài luyện tập',
         outlined: true,
-        onPressed: () => go(context, '/student/generator'),
+        onPressed: () => go(
+          context,
+          s.isDemo ? '/student/generator' : '/exam-import',
+        ),
       ),
       RecallButton(
         'Học Flashcard',

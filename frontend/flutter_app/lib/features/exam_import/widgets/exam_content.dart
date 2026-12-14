@@ -12,13 +12,11 @@ class ExamContent extends StatelessWidget {
     this.blocks, {
     super.key,
     this.reviewGeometry = false,
-    this.onGeometryChanged,
     this.questionContext = '',
     this.api = const ExamImportApi(),
   });
   final List<ExamBlock> blocks;
   final bool reviewGeometry;
-  final VoidCallback? onGeometryChanged;
   final String questionContext;
   final ExamImportApi api;
   @override
@@ -26,9 +24,9 @@ class ExamContent extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      for (final block in blocks)
+      for (final (index, block) in blocks.indexed)
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: index == blocks.length - 1 ? 0 : 12),
           child: switch (block.type) {
             'math' => SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -40,7 +38,6 @@ class ExamContent extends StatelessWidget {
                       block: block,
                       original: _image(block),
                       questionContext: questionContext,
-                      onChanged: onGeometryChanged ?? () {},
                       api: api,
                     )
                   : block.useRebuilt && block.rebuiltSvg.isNotEmpty

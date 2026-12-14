@@ -11,12 +11,13 @@ extension _StudentFlashcardEditorView on _StudentScreenState {
       'Tạo flashcard từ câu cần ôn',
       VStack([
         Pill('${s.explained.id} · ${s.explained.topic}'),
-        Muted(
-          s.sourceIsPdf
-              ? 'DOC-CSDL-001 · Trang ${s.explained.page} (mẫu)'
-              : 'TEXT-CSDL-001 · Không có trang PDF',
-          small: true,
-        ),
+        if (s.isDemo)
+          Muted(
+            s.sourceIsPdf
+                ? 'DOC-CSDL-001 · Trang ${s.explained.page} (mẫu)'
+                : 'TEXT-CSDL-001 · Không có trang PDF',
+            small: true,
+          ),
         RecallField(
           'Mặt trước',
           initial: front,

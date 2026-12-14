@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../design/recall_theme.dart';
@@ -12,13 +11,11 @@ class GeometryReview extends StatefulWidget {
     required this.block,
     required this.original,
     required this.questionContext,
-    required this.onChanged,
     this.api = const ExamImportApi(),
   });
   final ExamBlock block;
   final Widget original;
   final String questionContext;
-  final VoidCallback onChanged;
   final ExamImportApi api;
   @override
   State<GeometryReview> createState() => _GeometryReviewState();
@@ -57,56 +54,7 @@ class _GeometryReviewState extends State<GeometryReview> {
     );
     widget.block.useRebuilt =
         false; // A new draft is never silently used in an attempt.
-    widget.onChanged();
     setState(() {});
-  }
-
-  Future<void> _edit() async {
-    var source = const JsonEncoder.withIndent(
-      '  ',
-    ).convert(widget.block.geometry);
-    final edited = await recallDialog<String>(
-      context,
-      'Sửa dữ liệu hình học',
-      VStack([
-        const Text(
-          'Sửa điểm, đường, ellipse hoặc nhãn. Backend kiểm tra quan hệ rồi vẽ lại SVG; bước này không gọi model AI.',
-        ),
-        RecallField(
-          'Geometry JSON',
-          initial: source,
-          lines: 16,
-          onChanged: (v) => source = v,
-        ),
-      ]),
-      actions: [
-        RecallButton(
-          'Kiểm tra và vẽ',
-          onPressed: () => Navigator.pop(context, source),
-        ),
-      ],
-    );
-    if (edited == null || !mounted) return;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final spec = jsonDecode(edited) as Map<String, dynamic>;
-      final result = await widget.api.renderGeometry(spec);
-      if (mounted) _receive(result);
-    } on ExamImportFailure catch (failure) {
-      if (mounted) setState(() => error = failure.message);
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => error =
-              'JSON chưa hợp lệ. Kiểm tra dấu ngoặc và các trường dữ liệu.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
   }
 
   @override
@@ -155,12 +103,6 @@ class _GeometryReviewState extends State<GeometryReview> {
           outlined: true,
           onPressed: busy ? null : _rebuild,
         ),
-        if (hasDraft)
-          RecallButton(
-            'Sửa dữ liệu hình',
-            quiet: true,
-            onPressed: busy ? null : _edit,
-          ),
       ]),
       if (busy) const LinearProgressIndicator(),
       if (error != null || block.geometryError != null)
@@ -177,17 +119,11 @@ class _GeometryReviewState extends State<GeometryReview> {
             selected: block.useRebuilt,
             onSelected: busy
                 ? null
-                : (v) {
-                    setState(() => block.useRebuilt = v);
-                    widget.onChanged();
-                  },
+                : (v) => setState(() => block.useRebuilt = v),
           ),
           if (block.useRebuilt)
             TextButton(
-              onPressed: () {
-                setState(() => block.useRebuilt = false);
-                widget.onChanged();
-              },
+              onPressed: () => setState(() => block.useRebuilt = false),
               child: const Text('Quay về ảnh gốc'),
             ),
         ]),

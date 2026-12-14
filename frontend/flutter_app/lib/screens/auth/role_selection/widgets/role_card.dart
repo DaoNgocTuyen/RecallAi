@@ -9,7 +9,7 @@ extension _AuthRoleCardView on _AuthScreenState {
     String symbol,
   ) => RecallCard(
     color: teacher == value ? RecallColors.mint : Colors.white,
-    onTap: () => _refresh(() => teacher = value),
+    onTap: submitting ? null : () => _refresh(() => teacher = value),
     child: VStack([
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

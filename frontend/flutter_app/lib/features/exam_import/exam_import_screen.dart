@@ -17,9 +17,11 @@ class ExamImportScreen extends StatefulWidget {
     super.key,
     this.api = const ExamImportApi(),
     this.initialExam,
+    this.allowSample = true,
   });
   final ExamImportApi api;
   final ImportedExam? initialExam;
+  final bool allowSample;
   @override
   State<ExamImportScreen> createState() => _ExamImportScreenState();
 }
@@ -27,17 +29,25 @@ class ExamImportScreen extends StatefulWidget {
 class _ExamImportScreenState extends State<ExamImportScreen> {
   late ImportedExam? exam = widget.initialExam;
   XFile? file;
-  bool busy = false, attempting = false;
+  bool busy = false, attempting = false, picking = false;
   String? error;
-  String? progress;
+  bool geometryAvailable = true, buildingGeometry = false, showGeometryTools = false;
   static const maxBytes = 25 * 1024 * 1024;
   Future<void> _pick() async {
+    if (picking || busy) return;
+    setState(() => picking = true);
     try {
       final selected = await openFile(
         acceptedTypeGroups: [
           const XTypeGroup(
             label: 'Đề PDF hoặc ảnh',
             extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
+            mimeTypes: [
+              'application/pdf',
+              'image/png',
+              'image/jpeg',
+              'image/webp',
+            ],
           ),
         ],
       );
@@ -56,51 +66,69 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => error = 'Không mở được tệp. Hãy chọn lại.');
+    } finally {
+      if (mounted) setState(() => picking = false);
     }
   }
 
   Future<void> _extract() async {
-    if (file == null || busy) return;
+    final selected = file;
+    if (selected == null || busy || picking) return;
     setState(() {
       busy = true;
       error = null;
-      progress = null;
     });
     try {
-      if (!await widget.api.configured()) {
+      final status = await widget.api.status();
+      if (!mounted) return;
+      if (!status.datalab) {
         throw const ExamImportFailure(
           'Backend chưa cấu hình Datalab. Thêm RECALLAI_DATALAB_API_KEY rồi khởi động lại backend.',
         );
       }
-      final bytes = await file!.readAsBytes();
-      if (bytes.length > maxBytes) {
+      final length = await selected.length();
+      if (!mounted) return;
+      if (length > maxBytes) {
         throw const ExamImportFailure('Tệp vượt quá 25 MB.');
       }
-      final result = await widget.api.extract(file!.name, bytes);
-      await rebuildExamFigures(
-        result,
-        widget.api,
-        shouldContinue: () => mounted,
-        onProgress: (completed, total) {
-          if (mounted) {
-            setState(
-              () => progress = completed < total
-                  ? 'Đã đọc đề. Đang dựng SVG cho hình ${completed + 1}/$total…'
-                  : 'Đã xử lý $total hình. Đang mở phần đối chiếu…',
-            );
-          }
-        },
+      if (length == 0) {
+        throw const ExamImportFailure('Tệp đang trống. Hãy chọn lại.');
+      }
+      final result = await widget.api.extract(
+        selected.name,
+        selected.openRead(),
+        length,
       );
-      if (mounted) setState(() => exam = result);
+      if (mounted) {
+        setState(() {
+          exam = result;
+          geometryAvailable = status.geometry;
+        });
+      }
     } on ExamImportFailure catch (failure) {
       if (mounted) setState(() => error = failure.message);
     } catch (_) {
       if (mounted) setState(() => error = 'Không đọc được tệp. Hãy chọn lại.');
     } finally {
-      if (mounted) {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _buildGeometry() async {
+    final currentExam = exam;
+    if (currentExam == null || buildingGeometry) return;
+    setState(() => buildingGeometry = true);
+    try {
+      await rebuildExamFigures(
+        currentExam,
+        widget.api,
+        shouldContinue: () => mounted && identical(exam, currentExam),
+      );
+    } finally {
+      if (mounted && identical(exam, currentExam)) {
         setState(() {
-          busy = false;
-          progress = null;
+          buildingGeometry = false;
+          showGeometryTools = true;
         });
       }
     }
@@ -110,12 +138,13 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
     final source = await rootBundle.loadString(
       'assets/exam_import/sample_exam.json',
     );
-    if (mounted) {
+    if (mounted && widget.allowSample && DemoScope.of(context).isDemo) {
       setState(() {
         exam = ImportedExam.fromJson(
           jsonDecode(source) as Map<String, dynamic>,
         );
         error = null;
+        geometryAvailable = true;
       });
     }
   }
@@ -141,7 +170,7 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
       context,
       'Nhập đề khác?',
       const Text(
-        'Đề và các chỉnh sửa hiện tại sẽ bị xóa khỏi phiên này. Bạn có thể sao chép JSON trước khi tiếp tục.',
+        'Đề hiện tại sẽ bị xóa khỏi phiên này. Bạn có thể sao chép JSON trước khi tiếp tục.',
       ),
       actions: [
         RecallButton(
@@ -160,6 +189,8 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
         exam = null;
         error = null;
         file = null;
+        buildingGeometry = false;
+        showGeometryTools = false;
       });
     }
   }
@@ -181,7 +212,12 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
           : ExamReview(
               api: widget.api,
               exam: exam!,
-              onChanged: () => setState(() {}),
+              showGeometryTools: showGeometryTools,
+              buildingGeometry: buildingGeometry,
+              onBuildGeometry:
+                  geometryAvailable && exam!.hasFigures && !showGeometryTools
+                  ? _buildGeometry
+                  : null,
               onStart: () => setState(() => attempting = true),
               onReset: _reset,
               onJson: _json,
@@ -192,8 +228,7 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
   Widget _upload() => VStack([
     const SectionTitle('Biến đề có sẵn thành bài làm tương tác', large: true),
     const Text(
-      'Chọn PDF hoặc ảnh chụp đề trắc nghiệm. Xem lại câu hỏi, '
-      'công thức và hình trước khi bắt đầu làm bài.',
+      'Chọn PDF hoặc ảnh chụp đề trắc nghiệm để xem danh sách câu hỏi và làm bài.',
     ),
     RecallCard(
       child: VStack([
@@ -208,39 +243,32 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
           RecallButton(
             file == null ? 'Chọn PDF / ảnh' : 'Đổi tệp',
             outlined: true,
-            onPressed: busy ? null : _pick,
+            onPressed: busy || picking ? null : _pick,
           ),
           RecallButton(
-            busy
-                ? (progress == null ? 'Đang đọc đề…' : 'Đang dựng hình…')
-                : 'Đọc đề bằng Datalab',
-            onPressed: busy || file == null ? null : _extract,
+            busy ? 'Đang đọc đề…' : 'Đọc đề bằng Datalab',
+            onPressed: busy || picking || file == null ? null : _extract,
           ),
         ]),
         if (busy) ...[
           const LinearProgressIndicator(),
-          Text(
-            progress ??
-                'Đang tách câu hỏi, lựa chọn và hình. Tài liệu nhiều chi tiết có thể mất vài phút.',
+          const Text(
+            'Đang tách câu hỏi, lựa chọn và hình. Tài liệu nhiều chi tiết có thể mất vài phút.',
           ),
         ],
         if (error != null)
           Text(error!, style: const TextStyle(color: RecallColors.error)),
       ], gap: 20),
     ),
-    const SectionTitle('Sau khi đọc đề'),
-    const Text(
-      'Kiểm tra nội dung và chọn đáp án đúng nếu đề chưa có bảng đáp án. '
-      'Dấu khoanh hoặc tick trên ảnh không được coi là đáp án chính thức.',
-    ),
     const Muted(
-      'Tệp được gửi đến Datalab khi bạn bấm Đọc đề; hình trích xuất và ngữ cảnh câu được gửi tới Vision để dựng SVG. '
-      'Bản thử nghiệm giữ đề và bài làm trong bộ nhớ; tải lại trang sẽ xóa phiên.',
+      'Tệp được gửi đến Datalab khi bạn bấm Đọc đề. '
+      'Đề và bài làm chỉ được giữ trong phiên hiện tại.',
     ),
-    TextButton.icon(
-      onPressed: busy ? null : _sample,
-      icon: const Icon(Icons.preview_outlined),
-      label: const Text('Thử đề mẫu có công thức, bảng và hình'),
-    ),
+    if (widget.allowSample && DemoScope.of(context).isDemo)
+      TextButton.icon(
+        onPressed: busy || picking ? null : _sample,
+        icon: const Icon(Icons.preview_outlined),
+        label: const Text('Thử đề mẫu có công thức, bảng và hình'),
+      ),
   ], gap: 24);
 }
