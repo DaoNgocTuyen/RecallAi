@@ -128,6 +128,57 @@ def test_recorded_datalab_reading_order_and_ascii_answer_heading():
     assert all(b.type != "image" for b in exam.questions[0].choices[-1].blocks)
 
 
+def test_extract_omits_blank_ocr_blocks_but_keeps_content_order(monkeypatch):
+    async def fake_convert(content, extension, mime, settings):
+        return {
+            "markdown": r"""Cau 1. Tinh $$   $$ x
+|     |     |
+| --- | --- |
+$$0$$
+A. 2 \[  \]
+B. <table><tr><td>&nbsp;</td></tr></table> 3
+Cau 2. Chon
+A. $$$$
+B. 10
+Cau 3. Tinh
+A. 55
+B. 1
+DAP AN
+1-A 2-B 3-B
+"""
+        }
+
+    monkeypatch.setattr(import_router, "convert_document", fake_convert)
+    with TestClient(create_app(Settings())) as client:
+        response = client.post(
+            "/api/v1/exam-import/extract", files={"file": ("demo.png", png())}
+        )
+    assert response.status_code == 200
+    exam = response.json()
+    assert [q["number"] for q in exam["questions"]] == [1, 3]
+    assert [q["correct_choice_id"] for q in exam["questions"]] == ["A", "B"]
+    q = exam["questions"][0]
+    assert [(b["type"], b["text"]) for b in q["blocks"]] == [
+        ("text", "Tinh"),
+        ("text", "x"),
+        ("math", "0"),
+    ]
+    assert [[b["text"] for b in c["blocks"]] for c in q["choices"]] == [["2"], ["3"]]
+    assert len(q["warnings"]) == 2  # One warning per kind, not per blank block.
+    assert not exam["questions"][1]["warnings"]
+    assert any("Câu 2" in warning for warning in exam["warnings"])
+
+
+@pytest.mark.parametrize(
+    "blank",
+    [r"\[  \]", "$$  $$", "|   |\n| --- |", "<table><tr><td> </td></tr></table>"],
+)
+def test_empty_ocr_question_body_is_reported_not_imported(blank):
+    exam = parse_exam({"markdown": f"Cau 1. {blank}\nA. 1\nB. 2"}, "demo.pdf", 1)
+    assert not exam.questions
+    assert any("Câu 1" in warning for warning in exam.warnings)
+
+
 def test_provider_submit_poll_and_no_key_in_errors():
     calls = []
 

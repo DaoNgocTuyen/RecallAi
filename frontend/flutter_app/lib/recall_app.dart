@@ -10,6 +10,7 @@ import 'screens/teacher/exams/creation/exam_creation_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'services/auth_api.dart';
 import 'features/exam_import/exam_import_screen.dart';
+import 'features/exam_import/services/exam_import_api.dart';
 
 class RecallApp extends StatefulWidget {
   const RecallApp({
@@ -50,12 +51,22 @@ class _RecallAppState extends State<RecallApp> {
         final path = _accountRoute(settings.name ?? '/login');
         final Widget screen;
         if (path == '/exam-import') {
-          screen = ExamImportScreen(allowSample: _demoAllowed);
+          screen = ExamImportScreen(
+            allowSample: store.authSession == null && _demoAllowed,
+            api: ExamImportApi(
+              baseUrl: widget.authApi.baseUrl,
+              client: widget.authApi.client,
+            ),
+          );
         } else if (path == '/settings') {
           screen = const SettingsScreen();
         } else if (store.authSession case final session?
             when path.startsWith('/student/') || path.startsWith('/teacher/')) {
-          screen = AccountWorkspaceScreen(path: path, session: session);
+          screen = AccountWorkspaceScreen(
+            path: path,
+            session: session,
+            authApi: widget.authApi,
+          );
         } else if (path.startsWith('/student/')) {
           screen = StudentScreen(path: path);
         } else if (const [
@@ -94,7 +105,8 @@ class _RecallAppState extends State<RecallApp> {
     final student = path.startsWith('/student/');
     final teacher = path.startsWith('/teacher/');
     if (session == null) {
-      if (!_demoAllowed && (student || teacher || path == '/settings' || path == '/role')) {
+      if (!_demoAllowed &&
+          (student || teacher || path == '/settings' || path == '/role')) {
         return '/login';
       }
       return path;

@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../design/recall_theme.dart';
 import '../../../widgets/recall_widgets.dart';
+import '../../classroom/classroom_api.dart';
+import '../../classroom/classroom_widgets.dart';
+import '../../classroom/exam_bank_screen.dart';
 import '../models/imported_exam.dart';
 import '../services/exam_import_api.dart';
 import '../widgets/imported_question_preview.dart';
+import '../../../models/demo_store.dart';
+import '../../question_bank/bank_api.dart';
+import '../../question_bank/save_questions.dart';
 
 enum _ExamAction { importAgain, showJson }
 
@@ -29,6 +35,7 @@ class ExamReview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final questions = exam.questions;
+    final store = DemoScope.of(context);
     final keyed = questions
         .where((question) => question.correctChoiceId != null)
         .length;
@@ -93,12 +100,53 @@ class ExamReview extends StatelessWidget {
                 ], spacing: 8),
               ),
               if (buildingGeometry) const LinearProgressIndicator(),
+              if (store.authSession case final session?
+                  when store.teacher && questions.isNotEmpty)
+                RecallButton(
+                  'Lưu thành đề theo chương',
+                  outlined: true,
+                  leading: const Icon(Icons.library_books_outlined, size: 18),
+                  onPressed: buildingGeometry
+                      ? null
+                      : () async {
+                          final changed = await openClassPage<bool>(
+                            context,
+                            'Lưu vào ngân hàng đề',
+                            ExamEditor(
+                              api: ClassroomApi(
+                                session.accessToken,
+                                api.baseUrl,
+                                api.client,
+                              ),
+                              imported: exam,
+                            ),
+                          );
+                          if (changed == true && context.mounted) {
+                            feedback(context, 'Đã lưu đề vào ngân hàng đề.');
+                          }
+                        },
+                ),
+              if (store.authSession case final session?
+                  when questions.isNotEmpty)
+                SaveQuestions(
+                  key: ObjectKey(exam),
+                  exam: exam,
+                  api: BankApi(
+                    session.accessToken,
+                    baseUrl: api.baseUrl,
+                    client: api.client,
+                  ),
+                  teacher: store.teacher,
+                  disabled: buildingGeometry,
+                ),
             ], gap: 12),
           ),
           if (questions.isEmpty)
             const Muted('Tệp này chưa có câu hỏi để làm bài.')
           else if (keyed < questions.length)
-            const Muted('Câu chưa có đáp án vẫn làm được nhưng không tính điểm.'),
+            const Muted(
+              'Câu chưa có đáp án vẫn làm được nhưng không tính điểm.',
+            ),
           for (final warning in exam.warnings)
             Text(warning, style: Theme.of(context).textTheme.bodySmall),
           for (final question in questions)

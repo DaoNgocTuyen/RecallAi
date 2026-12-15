@@ -41,7 +41,8 @@ def validate_file(content: bytes, extension: str):
             if Image.MIME.get(image.format) != MIME[extension]:
                 raise ImportFailure("invalid_file", 415)
             image.verify()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+    # Pillow's PNG checksum verifier raises SyntaxError for damaged IDAT chunks.
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
         raise ImportFailure("invalid_file", 415) from None
 
 

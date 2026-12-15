@@ -108,17 +108,17 @@ def parse_blocks(source: str, images: dict) -> tuple[list[ContentBlock], list[st
                 )
                 blocks.append(ContentBlock(type="text", text="[Hình chưa tải được]"))
         elif match.group("math"):
-            blocks.append(
-                ContentBlock(
-                    type="math",
-                    text=(
-                        match.group("dollar") or match.group("bracket") or ""
-                    ).strip(),
-                )
-            )
+            formula = (match.group("dollar") or match.group("bracket") or "").strip()
+            if formula:
+                blocks.append(ContentBlock(type="math", text=formula))
+            else:
+                warnings.append("Đã bỏ qua công thức trống; hãy đối chiếu đề gốc.")
         else:
             rows = table_rows(match.group(0))
-            if rows:
+            # Preserve empty cells for alignment, but not a wholly empty OCR table.
+            if any(cell.strip() for row in rows for cell in row):
                 blocks.append(ContentBlock(type="table", rows=rows))
+            else:
+                warnings.append("Đã bỏ qua bảng trống; hãy đối chiếu đề gốc.")
     append_text(source[offset:])
     return blocks, list(dict.fromkeys(warnings))

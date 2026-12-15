@@ -13,6 +13,7 @@ from sqlalchemy.orm import sessionmaker
 from app.api.v1.router import router
 from app.core.config import Settings
 from app.database.session import create_db_engine
+from app.features.classrooms.flashcard_generation import GenerationGate
 from app.integrations.supabase_auth import SupabaseAuth
 
 
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = settings
         app.state.exam_import_lock = asyncio.Lock()
+        app.state.flashcard_gate = GenerationGate()
         engine = (
             create_db_engine(settings.database_url)
             if settings.database_url is not None
@@ -59,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
             allow_headers=["Authorization", "Content-Type"],
         )
 

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
 
@@ -72,14 +73,13 @@ def login(body: LoginRequest, auth: Auth, db: Database, response: Response) -> A
     return create_session(payload, db)
 
 
-@router.post("/workspace")
-def choose_workspace(
-    body: WorkspaceSelection,
-    credentials: Bearer,
-    auth: Auth,
-    db: Database,
-    response: Response,
-) -> WorkspaceSelection:
+@dataclass(frozen=True)
+class VerifiedIdentity:
+    user_id: UUID
+    verified_email: str | None
+
+
+def get_verified_identity(credentials: Bearer, auth: Auth) -> VerifiedIdentity:
     if credentials is None:
         raise HTTPException(status_code=401, detail="invalid_session")
     try:
@@ -92,6 +92,30 @@ def choose_workspace(
         user_id = UUID(user["id"])
     except (KeyError, TypeError, ValueError, AttributeError):
         raise HTTPException(status_code=502, detail="invalid_auth_response") from None
+    email = user.get("email")
+    email_confirmed_at = user.get("email_confirmed_at")
+    verified_email = (
+        email.strip().lower()
+        if isinstance(email, str) and isinstance(email_confirmed_at, str) and email_confirmed_at
+        else None
+    )
+    return VerifiedIdentity(user_id, verified_email)
+
+
+Identity = Annotated[VerifiedIdentity, Depends(get_verified_identity)]
+
+
+def verified_user_id(identity: Identity) -> UUID:
+    return identity.user_id
+
+
+VerifiedUser = Annotated[UUID, Depends(verified_user_id)]
+
+
+@router.post("/workspace")
+def choose_workspace(
+    body: WorkspaceSelection, user_id: VerifiedUser, db: Database, response: Response
+) -> WorkspaceSelection:
     response.headers["Cache-Control"] = "no-store"
     return select_workspace(db, user_id, body.workspace)
 

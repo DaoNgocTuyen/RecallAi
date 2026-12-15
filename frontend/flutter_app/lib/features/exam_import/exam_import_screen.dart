@@ -260,9 +260,12 @@ class _ExamImportScreenState extends State<ExamImportScreen> {
           Text(error!, style: const TextStyle(color: RecallColors.error)),
       ], gap: 20),
     ),
-    const Muted(
-      'Tệp được gửi đến Datalab khi bạn bấm Đọc đề. '
-      'Đề và bài làm chỉ được giữ trong phiên hiện tại.',
+    Muted(
+      DemoScope.of(context).isDemo
+          ? 'Tệp được gửi đến Datalab khi bạn bấm Đọc đề. '
+              'Đề và bài làm chỉ được giữ trong phiên hiện tại.'
+          : 'Khi bạn bấm Đọc đề, tệp sẽ được gửi đến Datalab. '
+              'Chỉ những câu bạn chọn lưu vào ngân hàng mới được giữ lại trong tài khoản.',
     ),
     if (widget.allowSample && DemoScope.of(context).isDemo)
       TextButton.icon(

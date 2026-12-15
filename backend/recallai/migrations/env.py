@@ -3,6 +3,8 @@ from alembic import context
 from app.core.config import Settings
 from app.database.session import create_db_engine
 from app.features.accounts.models import User
+from app.features.classrooms import models as classroom_models  # noqa: F401
+from app.features.question_bank.models import BankQuestion  # noqa: F401
 
 VERSION_TABLE = "recallai_alembic_version"
 

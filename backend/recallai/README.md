@@ -64,6 +64,22 @@ Mở [Swagger UI](http://127.0.0.1:8000/docs) hoặc kiểm tra [health endpoint
 
 Nếu Flutter Web cần gọi API, sao chép `.env.example` thành `.env` và cấu hình origin của frontend, ví dụ `RECALLAI_CORS_ORIGINS=["http://localhost:3000"]`. Mặc định danh sách origin rỗng. Giữ khóa dịch vụ trong biến môi trường backend.
 
+## Tạo flashcard bằng Groq
+
+- Giữ khóa ở backend. Đặt `RECALLAI_GROQ_API_KEY` trong `.env` nếu muốn dùng khóa riêng. Nếu chưa đặt, backend dùng khóa Groq của `RECALLAI_GEOMETRY_API_KEY` khi khóa đó có tiền tố `gsk_`. Không gửi khóa qua Flutter. Dùng `RECALLAI_DATALAB_API_KEY` cho PDF và ảnh; TXT hoặc mô tả riêng không cần Datalab.
+- Học sinh đã xác nhận email gửi `POST /api/v1/me/flashcard-decks/generate` với Bearer token và `multipart/form-data`: `count` từ 1 đến 10, kèm `description` (tối đa 1.000 ký tự), `file` hoặc cả hai. Một tệp tối đa 10 MiB: TXT UTF-8, PDF, JPG/JPEG, PNG hoặc WebP. Datalab đọc tối đa 6 trang đầu, có thể ít hơn nếu cấu hình thấp hơn. Không dùng tài liệu cá nhân hay tài liệu chưa được phép gửi cho bên xử lý.
+- Mỗi lượt hợp lệ gọi [Groq](https://console.groq.com/docs/structured-outputs) một lần với `openai/gpt-oss-20b`, mô tả và trích đoạn văn bản, không gửi tên tệp hay thông tin tài khoản. Ứng dụng giới hạn 10 thẻ mỗi lần; [hạn mức Groq](https://console.groq.com/docs/rate-limits) còn tùy tài khoản. Giới hạn đồng thời trên mỗi tiến trình: 2 lượt, tối đa 1 lượt/học sinh. Khi gặp HTTP 429, chờ trước khi thử lại; không tự động gọi lại.
+- Phản hồi `{cards:[{front,back}],source_truncated:bool}` là bản xem trước, chưa ghi vào cơ sở dữ liệu. Với tài liệu dài, backend tìm các đoạn liên quan trong tối đa 100.000 ký tự đầu. `source_truncated` báo khi chỉ dùng trích đoạn hoặc có thể đã chạm ngưỡng trang. Hãy kiểm tra nội dung trước khi lưu.
+- Lưu bộ thẻ riêng tư bằng `POST /api/v1/me/flashcard-decks` với `{name,cards,client_request_id}` (1–10 thẻ và UUID). Các thẻ được lưu trong một giao dịch. Gửi lại cùng UUID và nội dung nếu bị mất kết nối để tránh lưu trùng. Trả 201 khi tạo, 200 khi đã có bộ y hệt, 409 khi UUID trùng nhưng nội dung khác. Vẫn hỗ trợ tạo bộ trống thủ công bằng `{name}`. Bảng lưu thẻ thuộc migration `0004_classroom_learning`; luồng AI không cần migration mới.
+
+## Gợi ý ôn tập theo từng học sinh
+
+`GET /api/v1/classrooms/{classroom_id}/dashboard` chỉ dành cho giáo viên sở hữu lớp. Điểm trung bình lớp là trung bình cộng điểm phần trăm của tất cả bài đã chấm của thành viên đang học, mỗi bài có trọng số như nhau. Giữ nguyên điểm 0 thật; nếu chưa có bài đã chấm thì điểm là null. Bài nháp và bài chưa nộp không góp vào mẫu số. Bảng lớp xếp tối đa năm chủ đề theo số học sinh có câu sai, sau đó theo tổng số lỗi; từng học sinh có tối đa ba chủ đề. Không gọi AI khi tải bảng.
+
+- Chỉ giáo viên sở hữu lớp xem được báo cáo của thành viên đang tham gia. `GET /api/v1/classrooms/{classroom_id}/members/{student_id}/learning-insights` dùng kết quả đã chấm trong lớp này, không gọi Groq. Số câu bỏ trống hiển thị riêng, không dùng để suy luận lỗi. Bảng nhận xét tổng quan không hiện chi tiết câu hỏi hay đáp án. Danh sách lịch sử chứa từng lượt đã chấm (mới nhất trước), thời điểm nộp, điểm phần trăm và số câu đúng/sai/bỏ trống. Khi giáo viên chọn một bài, ứng dụng mới tải câu hỏi và đáp án từ bản đề đã giao qua `GET /api/v1/assignments/{assignment_id}/submissions/{attempt_id}`.
+- `POST /api/v1/classrooms/{classroom_id}/members/{student_id}/learning-insights` với `{"use_ai":true}` sau khi giáo viên xác nhận mới gọi Groq. Một lượt dùng tối đa sáu ví dụ (mỗi mục một câu), bao gồm trích đoạn câu hỏi và hai phương án liên quan. Không chuyển hồ sơ, tên lớp, tên bài, ảnh, nhận xét hoặc mã học sinh. Vẫn cần kiểm tra tài liệu không có thông tin riêng trước khi gửi.
+- AI chỉ được chọn cụm kiến thức có trong dữ liệu và một cách ôn tập. Không kết luận năng lực từ một lần sai. Nếu không có câu sai, không yêu cầu AI phân tích. Nếu thiếu khóa, hết hạn mức hoặc AI trả dữ liệu không hợp lệ, báo cáo vẫn dùng gợi ý tại chỗ. Báo cáo không sửa điểm hay tự gửi phản hồi cho học sinh.
+
 ## Kết nối Supabase PostgreSQL
 
 1. Trong dashboard Supabase, chọn **Connect → Session pooler** và sao chép URL PostgreSQL. Dùng Session pooler cổng `5432` khi máy chạy FastAPI kết nối qua IPv4. Nếu môi trường hỗ trợ IPv6, có thể chọn **Direct connection**. [Hướng dẫn kết nối Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)

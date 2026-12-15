@@ -9,9 +9,11 @@ class ImportedExamAttempt extends StatefulWidget {
     super.key,
     required this.exam,
     required this.onBack,
+    this.fromBank = false,
   });
   final ImportedExam exam;
   final VoidCallback onBack;
+  final bool fromBank;
   @override
   State<ImportedExamAttempt> createState() => _ImportedExamAttemptState();
 }
@@ -21,6 +23,8 @@ class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
   final answers = <String, String>{};
   int index = 0;
   bool submitted = false;
+  String get backLabel =>
+      widget.fromBank ? 'Về ngân hàng câu hỏi' : 'Về đề đã nhập';
   Future<void> _submit() async {
     final remaining = questions.length - answers.length;
     final confirmed = await recallDialog<bool>(
@@ -54,12 +58,14 @@ class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
     final confirmed = await recallDialog<bool>(
       context,
       'Dừng lượt làm bài?',
-      const Text(
-        'Câu trả lời của lượt này sẽ bị xóa. Đề đã nhập vẫn được giữ để xem lại.',
+      Text(
+        widget.fromBank
+            ? 'Câu trả lời của lượt này sẽ bị xóa. Các câu hỏi vẫn còn trong ngân hàng.'
+            : 'Câu trả lời của lượt này sẽ bị xóa. Đề đã nhập vẫn được giữ để xem lại.',
       ),
       actions: [
         RecallButton(
-          'Dừng và xem lại đề',
+          widget.fromBank ? 'Dừng và về ngân hàng' : 'Dừng và xem lại đề',
           onPressed: () => Navigator.pop(context, true),
         ),
         RecallButton(
@@ -82,7 +88,7 @@ class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
-          tooltip: 'Về đề đã nhập',
+          tooltip: backLabel,
           onPressed: _leave,
           icon: const Icon(Icons.arrow_back),
         ),
@@ -206,7 +212,7 @@ class _ImportedExamAttemptState extends State<ImportedExamAttempt> {
               ),
           ]),
         ),
-      RecallButton('Về đề đã nhập', onPressed: widget.onBack),
+      RecallButton(backLabel, onPressed: widget.onBack),
     ], gap: 24);
   }
 }

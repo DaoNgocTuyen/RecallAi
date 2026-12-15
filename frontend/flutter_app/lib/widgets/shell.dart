@@ -30,6 +30,27 @@ const teacherNav = [
   ('Cài đặt', 'settings', '/settings'),
 ];
 
+// The signed-in workspace exposes only features backed by the MVP.
+List<(String, String, String)> _accountNav(bool teacher) => [
+  ('Tổng quan', 'home', teacher ? '/teacher/dashboard' : '/student/dashboard'),
+  ('Lớp học', 'cap', teacher ? '/teacher/classes' : '/student/classes'),
+  if (teacher)
+    ('Ngân hàng đề', 'exams', '/teacher/exams')
+  else
+    ('Bài được giao', 'exams', '/student/assignments'),
+  (
+    'Ngân hàng câu hỏi',
+    'book',
+    teacher ? '/teacher/questions' : '/student/questions',
+  ),
+  ('Nhập đề', 'file', '/exam-import'),
+  if (!teacher) ...[
+    ('Flashcard cá nhân', 'cards', '/student/flashcards'),
+    ('Chương cần ôn', 'chart', '/student/weak-topics'),
+  ],
+  ('Cài đặt', 'settings', '/settings'),
+];
+
 // AppShell ────────────────────────────────────────────────────────────────────
 
 /// Full-page scaffold with collapsible sidebar (desktop) or drawer + bottom
@@ -53,9 +74,44 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = DemoScope.of(context);
     final desktop = MediaQuery.sizeOf(context).width >= 1000;
-    final nav = teacher ? teacherNav : studentNav;
-    final routeSection =
-        ModalRoute.of(context)?.settings.name?.split('/').last;
+    final nav = !store.isDemo
+        ? _accountNav(teacher)
+        : teacher
+        ? teacherNav
+        : studentNav;
+    final route = ModalRoute.of(context)?.settings.name;
+    final routeSection = route?.split('/').last;
+    final accountRoute = switch (routeSection) {
+      'edit' ||
+      'studio' => teacher ? '/teacher/questions' : '/student/questions',
+      'classroom' ||
+      'join' ||
+      'grading' ||
+      'assign' ||
+      'recommendations' => teacher ? '/teacher/classes' : '/student/classes',
+      'quizzes' || 'builder' || 'editor' when teacher => '/teacher/exams',
+      'assigned-quiz' ||
+      'assigned-results' when !teacher => '/student/assignments',
+      'decks' when !teacher => '/student/flashcards',
+      'analytics' when !teacher => '/student/weak-topics',
+      _ => route,
+    };
+    final accountActive = nav.indexWhere((item) => item.$3 == accountRoute);
+    final mobileNav = nav
+        .where(
+          (item) => const {
+            'home',
+            'cap',
+            'exams',
+            'settings',
+            'cards',
+          }.contains(item.$2),
+        )
+        .toList();
+    final mobileActive = mobileNav.indexWhere(
+      (item) => item.$3 == accountRoute,
+    );
+    final sidebarActive = store.isDemo ? active : accountActive;
     final teacherScreen =
         const {
           'dashboard': 'T01',
@@ -72,6 +128,25 @@ class AppShell extends StatelessWidget {
           'recommendations': 'T12',
         }[routeSection] ??
         'T01';
+
+    Widget navIcon(String icon, {String screen = 'S01'}) {
+      final builtIn = !store.isDemo
+          ? switch (icon) {
+              'book' => Icons.menu_book_outlined,
+              'cap' => Icons.school_outlined,
+              'exams' => Icons.assignment_outlined,
+              'cards' => Icons.style_outlined,
+              'chart' => Icons.bar_chart_outlined,
+              _ => null,
+            }
+          : null;
+      return builtIn == null
+          ? FigmaImage(
+              'imgBiuTng${icon[0].toUpperCase()}${icon.substring(1)}',
+              screen: screen,
+            )
+          : Icon(builtIn, size: 20, color: RecallColors.green);
+    }
 
     Widget sidebar({bool drawer = false}) => SizedBox(
       width: drawer || !store.sidebarCollapsed ? 248 : 80,
@@ -109,59 +184,63 @@ class AppShell extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      teacher
-                          ? 'KHÔNG GIAN GIÁO VIÊN'
-                          : 'KHÔNG GIAN HỌC TẬP',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        fontSize: 10,
-                      ),
+                      teacher ? 'KHÔNG GIAN GIÁO VIÊN' : 'KHÔNG GIAN HỌC TẬP',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall!.copyWith(fontSize: 10),
                     ),
                   ),
                 const SizedBox(height: 32),
                 // ── Nav items ──
-                for (var i = 0; i < nav.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: i == active
-                          ? RecallColors.mint
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          if (drawer) Navigator.pop(context);
-                          go(context, nav[i].$3);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: [
-                              FigmaImage(
-                                'imgBiuTng${nav[i].$2[0].toUpperCase()}${nav[i].$2.substring(1)}',
-                                screen: teacher ? teacherScreen : 'S01',
-                              ),
-                              if (drawer || !store.sidebarCollapsed) ...[
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    nav[i].$1,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: teacher && i != active
-                                          ? RecallColors.muted
-                                          : RecallColors.green,
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (var i = 0; i < nav.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: i == sidebarActive
+                                ? RecallColors.mint
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                if (drawer) Navigator.pop(context);
+                                go(context, nav[i].$3);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Row(
+                                  children: [
+                                    navIcon(
+                                      nav[i].$2,
+                                      screen: teacher ? teacherScreen : 'S01',
                                     ),
-                                  ),
+                                    if (drawer || !store.sidebarCollapsed) ...[
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          nav[i].$1,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: teacher && i != sidebarActive
+                                                ? RecallColors.muted
+                                                : RecallColors.green,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ],
-                            ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                const Spacer(),
+                ),
                 // ── User card ──
                 if (drawer || !store.sidebarCollapsed)
                   Container(
@@ -198,7 +277,35 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       drawer: desktop ? null : Drawer(child: sidebar(drawer: true)),
-      bottomNavigationBar: desktop || teacher
+      bottomNavigationBar: desktop
+          ? null
+          : !store.isDemo
+          ? NavigationBar(
+              height: 72,
+              selectedIndex: mobileActive < 0 ? 0 : mobileActive,
+              onDestinationSelected: (i) => go(context, mobileNav[i].$3),
+              backgroundColor: Colors.white,
+              indicatorColor: RecallColors.mint,
+              destinations: [
+                for (final (label, icon, _) in mobileNav)
+                  NavigationDestination(
+                    icon: navIcon(icon),
+                    label: switch (icon) {
+                      'exams' => teacher ? 'Ngân hàng đề' : 'Bài tập',
+                      'cards' =>
+                        MediaQuery.sizeOf(context).width < 375
+                            ? 'Thẻ ôn'
+                            : 'Flashcard',
+                      'home'
+                          when !teacher &&
+                              MediaQuery.sizeOf(context).width < 375 =>
+                        'Trang chủ',
+                      _ => label,
+                    },
+                  ),
+              ],
+            )
+          : teacher
           ? null
           : NavigationBar(
               height: 72,
@@ -260,9 +367,7 @@ class AppShell extends StatelessWidget {
                       bottom: BorderSide(color: RecallColors.border),
                     ),
                   ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: desktop ? 24 : 12,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: desktop ? 24 : 12),
                   child: SafeArea(
                     bottom: false,
                     child: SizedBox(
@@ -374,7 +479,9 @@ class AppShell extends StatelessWidget {
                             if (desktop)
                               Text(
                                 title,
-                                style: Theme.of(context).textTheme.headlineLarge,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineLarge,
                               ),
                             if (subtitle != null) Muted(subtitle!),
                             child,
@@ -425,9 +532,9 @@ class _AccountMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = (store.authSession?.fullName ??
-            (teacher ? 'Nguyễn Văn A' : store.name))
-        .trim();
+    final name =
+        (store.authSession?.fullName ?? (teacher ? 'Nguyễn Văn A' : store.name))
+            .trim();
     final words = name.split(RegExp(r'\s+'));
     final initials = words
         .skip(words.length > 2 ? words.length - 2 : 0)
@@ -558,7 +665,11 @@ class _AccountMenu extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: selected ? RecallColors.green : color),
+              Icon(
+                icon,
+                size: 20,
+                color: selected ? RecallColors.green : color,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
